@@ -1413,91 +1413,180 @@ function cityGroundTexture() {
   c.width = c.height = S;
   const g = c.getContext('2d');
   const px = (v) => (v / 1400 + 0.5) * S; // world units -> px
-  g.fillStyle = '#080a10'; g.fillRect(0, 0, S, S);
-  /* حقول ومنحدرات داكنة على الجانب */
-  [[0.66, -0.18, 0.22, 0.30], [0.60, 0.34, 0.20, 0.24], [0.78, 0.10, 0.16, 0.22]].forEach(([x, z, rx, rz]) => {
-    const rg = g.createRadialGradient(px(x * 700), px(z * 700), 6, px(x * 700), px(z * 700), px(rx * 700));
-    rg.addColorStop(0, 'rgba(18,42,26,.95)');
-    rg.addColorStop(1, 'rgba(10,22,14,0)');
-    g.fillStyle = rg;
-    g.beginPath();
-    g.ellipse(px(x * 700), px(z * 700), px(rx * 700), px(rz * 700), 0, 0, Math.PI * 2);
-    g.fill();
-  });
-  /* شبكة شوارع المدينة المضاءة */
-  const roadLine = (a, b, cc, d, w, col, alpha) => {
-    g.strokeStyle = col; g.globalAlpha = alpha; g.lineWidth = w;
-    g.beginPath(); g.moveTo(px(a), px(b)); g.lineTo(px(cc), px(d)); g.stroke();
-    g.globalAlpha = 1;
-  };
-  for (let i = -8; i <= 8; i++) {
-    if (Math.abs(i) < 1) continue;
-    const off = i * 88;
-    roadLine(off, -700, off, 700, S * 0.0045, '#2d3346', 1);
-    roadLine(-700, off, 700, off, S * 0.0045, '#2d3346', 1);
-    roadLine(off, -700, off, 700, 2.6, 'rgba(255,206,140,.8)', 1);
-    roadLine(-700, off, 700, off, 2.6, 'rgba(255,206,140,.8)', 1);
+  const rect = (x0, z0, x1, z1, col) => { g.fillStyle = col; g.fillRect(px(x0), px(z0), px(x1) - px(x0), px(z1) - px(z0)); };
+
+  /* أرضية المدينة: خرسانة وأسفلت */
+  g.fillStyle = '#8a9096'; g.fillRect(0, 0, S, S);
+
+  /* بلوكات المدينة: مبانٍ ومواقف وحدائق وأرصفة */
+  const step = 88, n = 7;
+  for (let ix = -n; ix < n; ix++) {
+    for (let iz = -n; iz < n; iz++) {
+      const x0 = ix * step, z0 = iz * step, x1 = x0 + step, z1 = z0 + step;
+      const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+      if (Math.hypot(cx, cz) < 310) continue;
+      const kind = Math.random();
+      let col = '#8f9398';
+      if (kind < 0.15) col = '#5d8059';
+      else if (kind < 0.33) col = '#9ba1a7';
+      else if (kind < 0.48) col = '#83878c';
+      rect(x0 + 8, z0 + 8, x1 - 8, z1 - 8, col);
+      g.strokeStyle = '#b6babe'; g.lineWidth = 1.6;
+      g.strokeRect(px(x0 + 8), px(z0 + 8), px(x1 - 8) - px(x0 + 8), px(z1 - 8) - px(z0 + 8));
+      if (col === '#5d8059') {
+        g.fillStyle = '#31553a';
+        for (let k = 0; k < 30; k++) {
+          const ax = x0 + 13 + Math.random() * (step - 26), az = z0 + 13 + Math.random() * (step - 26);
+          g.beginPath(); g.arc(px(ax), px(az), 2.3, 0, Math.PI * 2); g.fill();
+        }
+      } else if (Math.random() < 0.5) {
+        rect(x0 + 15, z0 + 15, x1 - 15, z1 - 15, '#4d5055');
+        g.strokeStyle = 'rgba(236,236,228,.55)'; g.lineWidth = 1.1;
+        for (let x = x0 + 19; x < x1 - 17; x += 6) {
+          g.beginPath(); g.moveTo(px(x), px(z0 + 17)); g.lineTo(px(x), px(z1 - 17)); g.stroke();
+        }
+      }
+    }
   }
-  /* الطريق الدائري حول الاستاد */
-  const ringRoad = (r1, r2, w, col, alpha) => {
-    g.strokeStyle = col; g.globalAlpha = alpha; g.lineWidth = w;
-    g.beginPath(); g.ellipse(S / 2, S / 2, px(r1), px(r2), 0, 0, Math.PI * 2); g.stroke();
+
+  /* شوارع رئيسية: أرصفة ثم أسفلت */
+  const road = (x0, z0, x1, z1, w) => {
+    g.strokeStyle = '#a9adb2'; g.lineWidth = w + 6;
+    g.beginPath(); g.moveTo(px(x0), px(z0)); g.lineTo(px(x1), px(z1)); g.stroke();
+    g.strokeStyle = '#2f3237'; g.lineWidth = w;
+    g.beginPath(); g.moveTo(px(x0), px(z0)); g.lineTo(px(x1), px(z1)); g.stroke();
+  };
+  for (let i = -n; i <= n; i++) {
+    const off = i * step;
+    road(off, -700, off, 700, 15);
+    road(-700, off, 700, off, 15);
+  }
+  g.setLineDash([9, 10]); g.lineWidth = 1.3; g.strokeStyle = 'rgba(242,240,228,.85)';
+  for (let i = -n; i <= n; i++) {
+    const off = i * step;
+    g.beginPath(); g.moveTo(px(off), px(-700)); g.lineTo(px(off), px(700)); g.stroke();
+    g.beginPath(); g.moveTo(px(-700), px(off)); g.lineTo(px(700), px(off)); g.stroke();
+  }
+  g.setLineDash([]);
+
+  /* ساحة مبلطة حول الاستاد */
+  g.save();
+  g.fillStyle = '#adb1b6';
+  g.beginPath(); g.ellipse(S / 2, S / 2, px(148), px(122), 0, 0, Math.PI * 2); g.fill();
+  g.strokeStyle = 'rgba(122,126,132,.55)'; g.lineWidth = 1.1;
+  for (let r = 24; r < 148; r += 9) {
+    g.beginPath(); g.ellipse(S / 2, S / 2, px(r), px(r * 0.825), 0, 0, Math.PI * 2); g.stroke();
+  }
+  g.restore();
+
+  /* حزام أخضر ثم الطريق الدائري */
+  const band = (r1, r2, col, alpha) => {
+    g.strokeStyle = col; g.globalAlpha = alpha; g.lineWidth = px(r2) - px(r1);
+    g.beginPath(); g.ellipse(S / 2, S / 2, px((r1 + r2) / 2), px((r1 + r2) / 2 * 0.83), 0, 0, Math.PI * 2); g.stroke();
     g.globalAlpha = 1;
   };
-  ringRoad(172, 152, S * 0.026, '#2b3244', 1);
-  ringRoad(172, 152, 3.6, 'rgba(255,222,165,.92)', 1);
-  ringRoad(160, 140, 2.2, 'rgba(255,206,140,.55)', 1);
-  ringRoad(196, 174, S * 0.016, '#242b3a', 1);
-  ringRoad(196, 174, 2.4, 'rgba(255,196,130,.7)', 1);
-  /* طريق سريع عريض + منحدرات تبادل */
-  g.save();
-  g.strokeStyle = '#242b3d'; g.lineWidth = S * 0.026;
-  g.beginPath(); g.moveTo(px(-700), px(-150)); g.lineTo(px(-120), px(-120)); g.lineTo(px(120), px(-140)); g.lineTo(px(700), px(-170)); g.stroke();
-  g.strokeStyle = 'rgba(255,224,170,.75)'; g.lineWidth = 2.6;
-  g.beginPath(); g.moveTo(px(-700), px(-150)); g.lineTo(px(-120), px(-120)); g.lineTo(px(120), px(-140)); g.lineTo(px(700), px(-170)); g.stroke();
-  g.strokeStyle = '#242b3d'; g.lineWidth = S * 0.022;
-  g.beginPath(); g.moveTo(px(-230), px(-700)); g.lineTo(px(-210), px(-140)); g.lineTo(px(-240), px(700)); g.stroke();
-  g.strokeStyle = 'rgba(255,224,170,.7)'; g.lineWidth = 2.2;
-  g.beginPath(); g.moveTo(px(-230), px(-700)); g.lineTo(px(-210), px(-140)); g.lineTo(px(-240), px(700)); g.stroke();
-  [0, 1, 2, 3].forEach((k) => {
-    g.strokeStyle = 'rgba(255,214,150,.55)'; g.lineWidth = 2.2;
-    g.beginPath();
-    g.arc(px(-215 + (k % 2) * 26), px(-165 + Math.floor(k / 2) * 34), px(26), 0, Math.PI * 2);
-    g.stroke();
-  });
-  g.restore();
-  /* جراجات ومواقف */
+  band(150, 176, '#4e7551', 1);
+  band(180, 204, '#2f3237', 1);
+  band(184, 200, 'rgba(242,240,228,.8)', 1);
+  g.strokeStyle = '#a9adb2'; g.lineWidth = 2.4;
+  g.beginPath(); g.ellipse(S / 2, S / 2, px(178), px(178 * 0.83), 0, 0, Math.PI * 2); g.stroke();
+  g.beginPath(); g.ellipse(S / 2, S / 2, px(206), px(206 * 0.83), 0, 0, Math.PI * 2); g.stroke();
+  /* شجر على الحزام الأخضر */
+  g.fillStyle = '#2e5236';
+  for (let i = 0; i < 220; i++) {
+    const a = (i / 220) * Math.PI * 2, r = 156 + Math.random() * 18;
+    g.beginPath(); g.arc(px(Math.cos(a) * r), px(Math.sin(a) * r * 0.83), 2.2, 0, Math.PI * 2); g.fill();
+  }
+
+  /* مواقف سيارات بعلامات */
   const lot = (cx, cz, w, h) => {
     g.save();
     g.translate(px(cx), px(cz));
-    g.fillStyle = '#12151d';
+    g.fillStyle = '#3c3f44';
     g.fillRect(-px(w) / 2, -px(h) / 2, px(w), px(h));
-    g.strokeStyle = 'rgba(210,216,235,.10)'; g.lineWidth = 1.4;
-    for (let x = -w / 2; x <= w / 2; x += 5) {
+    g.strokeStyle = 'rgba(240,240,232,.7)'; g.lineWidth = 1.3;
+    for (let x = -w / 2; x <= w / 2; x += 5.4) {
       g.beginPath(); g.moveTo(px(x), -px(h) / 2); g.lineTo(px(x), px(h) / 2); g.stroke();
     }
+    g.strokeStyle = 'rgba(240,240,232,.35)';
+    g.beginPath(); g.moveTo(-px(w) / 2, 0); g.lineTo(px(w) / 2, 0); g.stroke();
     g.restore();
   };
-  lot(0, -196, 150, 44);
-  lot(0, 196, 150, 44);
-  lot(-196, 0, 44, 140);
-  lot(196, 0, 44, 140);
-  /* برك ضوء دافئة */
-  const glowAt = (x, z, r, a) => {
-    const rg = g.createRadialGradient(px(x), px(z), 2, px(x), px(z), px(r));
-    rg.addColorStop(0, 'rgba(255,206,150,' + a + ')');
-    rg.addColorStop(1, 'rgba(255,206,150,0)');
-    g.fillStyle = rg;
-    g.fillRect(0, 0, S, S);
-  };
-  glowAt(0, 0, 240, .10);
-  for (let i = 0; i < 26; i++) {
-    const a = (i / 26) * Math.PI * 2;
-    glowAt(Math.cos(a) * 176, Math.sin(a) * 156, 34, .05);
-  }
+  lot(0, -232, 170, 46);
+  lot(0, 232, 170, 46);
+  lot(-232, 0, 46, 160);
+  lot(232, 0, 46, 160);
+
+  /* طريق سريع عريض */
+  g.save();
+  g.strokeStyle = '#a9adb2'; g.lineWidth = px(17);
+  g.beginPath(); g.moveTo(px(-700), px(-300)); g.lineTo(px(-150), px(-270)); g.lineTo(px(150), px(-292)); g.lineTo(px(700), px(-320)); g.stroke();
+  g.strokeStyle = '#2f3237'; g.lineWidth = px(13);
+  g.beginPath(); g.moveTo(px(-700), px(-300)); g.lineTo(px(-150), px(-270)); g.lineTo(px(150), px(-292)); g.lineTo(px(700), px(-320)); g.stroke();
+  g.strokeStyle = 'rgba(242,240,228,.8)'; g.lineWidth = 1.6; g.setLineDash([10, 12]);
+  g.beginPath(); g.moveTo(px(-700), px(-300)); g.lineTo(px(-150), px(-270)); g.lineTo(px(150), px(-292)); g.lineTo(px(700), px(-320)); g.stroke();
+  g.setLineDash([]);
+  g.restore();
+
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 4;
+  return t;
+}
+
+
+function cityGlowTexture() {
+  const S = 1024, c = document.createElement('canvas');
+  c.width = c.height = S;
+  const g = c.getContext('2d');
+  const px = (v) => (v / 1400 + 0.5) * S;
+  g.fillStyle = '#000'; g.fillRect(0, 0, S, S);
+  const glowAt = (x, z, r, a) => {
+    const rg = g.createRadialGradient(px(x), px(z), 2, px(x), px(z), px(r));
+    rg.addColorStop(0, 'rgba(255,196,132,' + a + ')');
+    rg.addColorStop(1, 'rgba(255,196,132,0)');
+    g.fillStyle = rg;
+    g.fillRect(0, 0, S, S);
+  };
+  glowAt(0, 0, 250, .10);
+  for (let i = 0; i < 30; i++) {
+    const a = (i / 30) * Math.PI * 2;
+    glowAt(Math.cos(a) * 190, Math.sin(a) * 158, 44, .09);
+  }
+  /* شوارع مضاءة بالليل */
+  g.strokeStyle = 'rgba(255,196,140,.55)'; g.lineWidth = 2.4;
+  for (let i = -7; i <= 7; i++) {
+    const off = i * 88;
+    g.beginPath(); g.moveTo(px(off), px(-700)); g.lineTo(px(off), px(700)); g.stroke();
+    g.beginPath(); g.moveTo(px(-700), px(off)); g.lineTo(px(700), px(off)); g.stroke();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+function roofPanelTexture() {
+  const W = 256, H = 64;
+  const c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  g.fillStyle = '#aeb4bd'; g.fillRect(0, 0, W, H);
+  for (let x = 0; x < W; x += 8) {
+    g.fillStyle = (x / 8) % 2 ? '#a3a9b3' : '#b4bac3';
+    g.fillRect(x, 0, 8, H);
+    g.fillStyle = 'rgba(70,76,86,.55)';
+    g.fillRect(x, 0, 1.4, H);
+  }
+  for (let y = 0; y < H; y += 16) {
+    g.fillStyle = 'rgba(70,76,86,.32)';
+    g.fillRect(0, y, W, 1.2);
+  }
+  g.fillStyle = 'rgba(255,255,255,.10)';
+  g.fillRect(0, 0, W, 6);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(6, 1);
   return t;
 }
 
@@ -1511,7 +1600,7 @@ function dayFacadeTexture() {
     g.fillStyle = 'rgba(232,235,240,.9)'; g.fillRect(0, y, 256, 4);
     for (let x = 0; x < 256; x += 16) {
       const shade = 0.55 + Math.random() * 0.35;
-      const glass = Math.random() < 0.14 ? '#9fb2c2' : `rgba(${Math.round(96 * shade + 40)},${Math.round(118 * shade + 50)},${Math.round(146 * shade + 60)},1)`;
+      const glass = Math.random() < 0.12 ? '#7f93a6' : `rgba(${Math.round(52 * shade + 26)},${Math.round(66 * shade + 32)},${Math.round(88 * shade + 40)},1)`;
       g.fillStyle = glass;
       g.fillRect(x + 3, y + 5, 10, 8);
     }
@@ -1560,7 +1649,7 @@ function buildSurroundings() {
   const city = new THREE.Mesh(
     new THREE.PlaneGeometry(1400, 1400).rotateX(-Math.PI / 2),
     new THREE.MeshStandardMaterial({
-      map: groundTex, emissiveMap: groundTex, emissive: 0xffffff, emissiveIntensity: .5,
+      map: groundTex, emissiveMap: cityGlowTexture(), emissive: 0xffffff, emissiveIntensity: .5,
       color: 0x2b303c, roughness: 1, metalness: 0
     })
   );
@@ -1581,10 +1670,44 @@ function buildSurroundings() {
   const ring = ellipseSurface([[34, 28.6, 31.9], [40.5, 33.6, 31.9]], 0, Math.PI * 2, 96, ringMat);
   scene.add(ring);
 
-  /* سقف حول الحافة */
-  const roofMat = new THREE.MeshStandardMaterial({ color: 0x23252f, roughness: .5, metalness: .45, side: THREE.DoubleSide });
-  const roof = ellipseSurface([[23, 19.4, 27.2], [38, 31.8, 31.6]], 0, Math.PI * 2, 96, roofMat);
+  /* سقف حول الحافة: كابولي منحدر بطبقات وألواح */
+  const roofMat = new THREE.MeshStandardMaterial({
+    map: roofPanelTexture(), emissiveMap: roofPanelTexture(), emissive: 0xffffff, emissiveIntensity: .16,
+    color: 0x9aa0aa, roughness: .55, metalness: .45, side: THREE.DoubleSide
+  });
+  NIGHT.mats.roof = roofMat;
+  const roof = ellipseSurface(
+    [[21, 17.7, 27.0], [26, 21.8, 28.6], [31.5, 26.3, 30.1], [35, 29.3, 31.0], [38.4, 32.2, 31.7]],
+    0, Math.PI * 2, 128, roofMat);
   scene.add(roof);
+  /* حافة السقف الداخلية: سماكة ظاهرة تحت الكابولي */
+  const soffitMat = new THREE.MeshStandardMaterial({ color: 0x2b2e38, roughness: .7, metalness: .3, side: THREE.DoubleSide });
+  const soffit = ellipseSurface([[21, 17.7, 27.0], [20.3, 17.05, 24.2]], 0, Math.PI * 2, 128, soffitMat);
+  scene.add(soffit);
+  NIGHT.mats.soffit = soffitMat;
+  /* عروق السقف: خطوط إشعاعية فوق السطح */
+  const nPur = isSmallScreen() ? 56 : 112;
+  const purMat = new THREE.MeshStandardMaterial({ color: 0xc2c7cf, roughness: .5, metalness: .55 });
+  const purlins = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), purMat, nPur);
+  const pd = new THREE.Object3D();
+  for (let i = 0; i < nPur; i++) {
+    const a = (i / nPur) * Math.PI * 2;
+    const rx0 = G.RX0 + 21.5, rz0 = G.RZ0 + 18.1, y0 = 27.2;
+    const rx1 = G.RX0 + 37.8, rz1 = G.RZ0 + 31.7, y1 = 31.6;
+    const x0 = Math.cos(a) * rx0, z0 = Math.sin(a) * rz0;
+    const x1 = Math.cos(a) * rx1, z1 = Math.sin(a) * rz1;
+    const dx = x1 - x0, dz = z1 - z0, dy = y1 - y0;
+    const horiz = Math.hypot(dx, dz);
+    pd.position.set((x0 + x1) / 2, (y0 + y1) / 2 + 0.35, (z0 + z1) / 2);
+    pd.rotation.set(-Math.atan2(dy, horiz), Math.atan2(-dz, dx), 0, 'YXZ');
+    pd.rotation.set(0, Math.atan2(-dz, dx), 0);
+    pd.rotateX(-Math.atan2(dy, horiz));
+    pd.scale.set(0.9, 0.55, Math.hypot(horiz, dy));
+    pd.updateMatrix();
+    purlins.setMatrixAt(i, pd.matrix);
+  }
+  scene.add(purlins);
+  NIGHT.mats.purlins = purMat;
 
   /* خط LED رفيع متصل على حافة السقف، أبيض بشرائح حمراء قصيرة */
   const ledLine = ellipseSurface([[37.05, 31.05, 31.35], [38.35, 32.35, 31.5]], 0, Math.PI * 2, 200,
@@ -1670,7 +1793,9 @@ function buildSurroundings() {
     dummy.updateMatrix();
     buildings.setMatrixAt(i, dummy.matrix);
     const haze = 1 - Math.min(0.62, Math.max(0, (r - 400) / 640));
-    buildings.setColorAt(i, new THREE.Color().setRGB(haze, haze * 0.97, haze * 0.99));
+    const tones = [[1, 1, 1], [.93, .91, .87], [.82, .86, .93], [.74, .75, .78], [.97, .95, .90], [.86, .88, .92]];
+    const tn = tones[i % tones.length];
+    buildings.setColorAt(i, new THREE.Color().setRGB(haze * tn[0], haze * tn[1], haze * tn[2]));
   }
   if (buildings.instanceColor) buildings.instanceColor.needsUpdate = true;
   scene.add(buildings);
@@ -2072,15 +2197,15 @@ function applyMode(mode) {
     scene.fog.far = day ? 2400 : 900;
   }
   const L = NIGHT.lights;
-  if (L.amb) { L.amb.color.set(day ? 0xf2f5f8 : 0x6b5c6a); L.amb.intensity = day ? 1.5 : 1.15; }
+  if (L.amb) { L.amb.color.set(day ? 0xeef3f9 : 0x6b5c6a); L.amb.intensity = day ? 1.5 : 1.15; }
   if (L.hemi) {
-    L.hemi.color.set(day ? 0xd6e8ff : 0x9a6a5c);
-    L.hemi.groundColor.set(day ? 0x7a7560 : 0x0a0a12);
-    L.hemi.intensity = day ? 1.35 : 1.05;
+    L.hemi.color.set(day ? 0xe6f1ff : 0x9a6a5c);
+    L.hemi.groundColor.set(day ? 0x8f8b7e : 0x0a0a12);
+    L.hemi.intensity = day ? 1.3 : 1.05;
   }
   if (L.dir) {
-    L.dir.color.set(day ? 0xfff4de : 0xffc79a);
-    L.dir.intensity = day ? 2.7 : 2.15;
+    L.dir.color.set(day ? 0xfffdf6 : 0xffc79a);
+    L.dir.intensity = day ? 2.55 : 2.15;
     L.dir.position.set(day ? -230 : -170, day ? 300 : 95, day ? 150 : 215);
   }
   if (L.fill) { L.fill.color.set(day ? 0x9fc0f0 : 0x8aa6e0); L.fill.intensity = day ? .55 : .7; }
@@ -2090,6 +2215,9 @@ function applyMode(mode) {
   const M = NIGHT.mats;
   if (M.lamp) M.lamp.emissiveIntensity = day ? .3 : 1.5;
   if (M.fins) M.fins.color.set(day ? 0x9aa1ad : 0x30343f);
+  if (M.roof) { M.roof.color.set(day ? 0xb9bfc8 : 0x6a707c); M.roof.emissiveIntensity = day ? .06 : .16; }
+  if (M.soffit) M.soffit.color.set(day ? 0x4c5058 : 0x2b2e38);
+  if (M.purlins) M.purlins.color.set(day ? 0xd2d7de : 0x3a3e48);
   if (M.facade) { M.facade.emissiveIntensity = day ? .1 : .95; M.facade.color.set(day ? 0xcfd4de : 0x8c8f9a); }
   if (M.glowSkin) { M.glowSkin.emissiveIntensity = day ? .12 : 1.75; M.glowSkin.color.set(day ? 0xcdd0d6 : 0x9a9aa4); }
   if (M.led) M.led.color.set(day ? 0xe6e6e6 : 0xffffff);
@@ -2102,7 +2230,7 @@ function applyMode(mode) {
   if (NIGHT.pts.lamps) NIGHT.pts.lamps.opacity = day ? .18 : .9;
   if (NIGHT.pts.traffic) NIGHT.pts.traffic.opacity = day ? .3 : .95;
   if (M.pitch) M.pitch.emissiveIntensity = day ? .16 : .42;
-  if (M.ground) { M.ground.emissiveIntensity = day ? .1 : .5; M.ground.color.set(day ? 0xe8ecf2 : 0x2b303c); }
+  if (M.ground) { M.ground.emissiveIntensity = day ? .06 : .34; M.ground.color.set(day ? 0xffffff : 0x2b303c); }
   renderer.toneMappingExposure = day ? 1.12 : 1.32;
   document.body.classList.toggle('mode-day', day);
   const ic = document.getElementById('modeIcon'), tx = document.getElementById('modeText');
@@ -2370,4 +2498,4 @@ function buildGoals() {
     if (sx < 0) goal.rotation.y = Math.PI;
     scene.add(goal);
   });
-       }
+}
