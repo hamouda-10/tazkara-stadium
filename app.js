@@ -647,8 +647,8 @@ const VIEW = {
     const dH = 268 / (2 * Math.tan(fov / 2) * aspect);
     const portrait = aspect < 0.9;
     const d = Math.max(dV, dH * (portrait ? 0.88 : 1));
-    const dir = new THREE.Vector3(0.46, 0.37, 0.82).normalize();
-    return { pos: dir.multiplyScalar(d), tgt: new THREE.Vector3(0, portrait ? 4 : 22, 0) };
+    const dir = new THREE.Vector3(0.46, 0.33, 0.82).normalize();
+    return { pos: dir.multiplyScalar(d), tgt: new THREE.Vector3(0, portrait ? 6 : 34, 0) };
   },
   stand(stand) {
     const a = (stand.a0 + stand.a1) / 2;
@@ -1343,16 +1343,13 @@ function skyTexture(mode) {
   /* الكرة بتقلب محور الصورة: نهار بنرسمه من تحت لفوق عشان السما تطلع فوق */
   const grad = day ? g.createLinearGradient(0, H, 0, 0) : g.createLinearGradient(0, 0, 0, H);
   if (day) {
-    grad.addColorStop(0.00, '#0a48a4');
-    grad.addColorStop(0.20, '#1258b8');
-    grad.addColorStop(0.35, '#1d6cc8');
-    grad.addColorStop(0.50, '#dbe9f5');
-    grad.addColorStop(0.525, '#a8cdec');
-    grad.addColorStop(0.545, '#7ab4e8');
-    grad.addColorStop(0.58, '#4f9ade');
-    grad.addColorStop(0.65, '#2e80d6');
-    grad.addColorStop(0.80, '#1d6cc8');
-    grad.addColorStop(1.00, '#1258b8');
+    grad.addColorStop(0.00, '#0a4599');
+    grad.addColorStop(0.18, '#1256b2');
+    grad.addColorStop(0.34, '#1e69c4');
+    grad.addColorStop(0.50, '#2c7dd2');
+    grad.addColorStop(0.66, '#3f8fdc');
+    grad.addColorStop(0.82, '#5ba3e6');
+    grad.addColorStop(1.00, '#7fb8ec');
   } else {
     grad.addColorStop(0.00, '#040a1e');
     grad.addColorStop(0.14, '#071129');
@@ -1643,7 +1640,7 @@ function buildSurroundings() {
     const a = Math.random() * Math.PI * 2;
     const r = far ? 700 + Math.random() * 320 : 400 + Math.random() * 330;
     const w = far ? 14 + Math.random() * 16 : 18 + Math.random() * 34;
-    const h = far ? 80 + Math.random() * 130 : 22 + Math.pow(Math.random(), 1.7) * 140;
+    const h = far ? 46 + Math.random() * 74 : 18 + Math.pow(Math.random(), 1.7) * 82;
     const d = far ? 14 + Math.random() * 18 : 20 + Math.random() * 34;
     dummy.position.set(Math.cos(a) * r, h / 2, Math.sin(a) * r);
     dummy.rotation.set(0, Math.random() * Math.PI, 0);
@@ -2075,7 +2072,7 @@ function applyMode(mode) {
   if (M.glowSkin) { M.glowSkin.emissiveIntensity = day ? .12 : 1.75; M.glowSkin.color.set(day ? 0xcdd0d6 : 0x9a9aa4); }
   if (M.led) M.led.color.set(day ? 0xe6e6e6 : 0xffffff);
   if (M.warm) M.warm.color.set(day ? 0xf0dcc0 : 0xffc078);
-  if (M.bMat) { M.bMat.emissiveIntensity = day ? .08 : .5; M.bMat.color.set(day ? 0x4e5665 : 0x191b24); }
+  if (M.bMat) { M.bMat.emissiveIntensity = day ? .04 : .5; M.bMat.color.set(day ? 0xa9b1bd : 0x191b24); }
   if (NIGHT.pts.lamps) NIGHT.pts.lamps.opacity = day ? .18 : .9;
   if (NIGHT.pts.traffic) NIGHT.pts.traffic.opacity = day ? .3 : .95;
   if (M.pitch) M.pitch.emissiveIntensity = day ? .16 : .42;
@@ -2347,4 +2344,4 @@ function buildGoals() {
     if (sx < 0) goal.rotation.y = Math.PI;
     scene.add(goal);
   });
-       }
+            }
