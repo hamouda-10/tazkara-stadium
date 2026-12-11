@@ -270,13 +270,18 @@ function pitchTexture() {
   grad.addColorStop(0.5, '#27894b');
   grad.addColorStop(1, '#227a44');
   g.fillStyle = grad; g.fillRect(0, 0, W, H);
-  const bands = 16;
-  for (let i = 0; i < bands; i += 2) {
-    g.fillStyle = 'rgba(255,255,255,.05)';
+  const bands = 22;
+  for (let i = 0; i < bands; i++) {
+    g.fillStyle = i % 2 ? 'rgba(255,255,255,.055)' : 'rgba(0,0,0,.055)';
     g.fillRect(i * W / bands, 0, W / bands, H);
   }
+  /* قصّة ناعمة عبر عرض الملعب */
+  for (let i = 0; i < 8; i++) {
+    g.fillStyle = i % 2 ? 'rgba(255,255,255,.022)' : 'rgba(0,0,0,.022)';
+    g.fillRect(0, i * H / 8, W, H / 8);
+  }
   g.strokeStyle = 'rgba(255,255,255,.86)';
-  g.lineWidth = 0.13 * M;
+  g.lineWidth = 0.14 * M;
   const m = 0.7 * M;
   const rect = (x, y, w, h) => { g.strokeRect(m + x * M, m + y * M, w * M, h * M); };
   const circle = (x, y, r, a0 = 0, a1 = Math.PI * 2) => {
@@ -1541,12 +1546,14 @@ function buildSurroundings() {
 
   /* غسيل أحمر يزيد على الجنب المواجه للكاميرا */
   const nearA = Math.atan2(300, 240);
-  const redGlowNear = ellipseSurface([[37.2, 31.2, 4], [37.2, 31.2, 24]], nearA - 1.0, nearA + 1.0, 64,
-    new THREE.MeshBasicMaterial({
-      color: 0xff2f38, transparent: true, opacity: .30, side: THREE.DoubleSide,
-      depthWrite: false, blending: THREE.AdditiveBlending
-    }));
-  scene.add(redGlowNear);
+  /* الجنب المواجه للكاميرا: نفس الكسوة لكن أشد إضاءة (سطح صلب، مش شفاف) */
+  const glowSkinMat = new THREE.MeshStandardMaterial({
+    map: skinTex, emissiveMap: skinTex, emissive: 0xffffff, emissiveIntensity: 1.75,
+    color: 0x9a9aa4, roughness: .4, metalness: .5, side: THREE.DoubleSide,
+    polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1
+  });
+  const glowSkin = ellipseSurface([[37.03, 31.03, 0.4], [37.03, 31.03, 31.2]], nearA - 1.0, nearA + 1.0, 64, glowSkinMat);
+  scene.add(glowSkin);
   const redWash = new THREE.PointLight(0xff2a33, 1500, 420, 2);
   redWash.position.set(150, 30, 190);
   scene.add(redWash);
@@ -1963,6 +1970,7 @@ function frame(now) {
 buildStadium();
 buildSurroundings();
 buildCityLife();
+buildGoals();
 buildMatch();
 updateScoreboard();
 paintSeats();
@@ -2149,3 +2157,67 @@ function skinTexture() {
   t.anisotropy = 4;
   return t;
 }
+
+function netTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const g = c.getContext('2d');
+  g.clearRect(0, 0, 64, 64);
+  g.strokeStyle = 'rgba(255,255,255,.75)';
+  g.lineWidth = 1.6;
+  for (let i = 0; i <= 64; i += 8) {
+    g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 64); g.stroke();
+    g.beginPath(); g.moveTo(0, i); g.lineTo(64, i); g.stroke();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+function buildGoals() {
+  const GW = 7.32, GH = 2.44, GD = 2.0;
+  const frameMat = new THREE.MeshStandardMaterial({
+    color: 0xf7f9ff, roughness: .3, metalness: .15, emissive: 0xffffff, emissiveIntensity: .18
+  });
+  const netTex = netTexture();
+  const mkNet = (w, h) => {
+    const tex = netTex.clone();
+    tex.needsUpdate = true;
+    tex.repeat.set(Math.max(1, w / 1.1), Math.max(1, h / 1.1));
+    return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({
+      map: tex, transparent: true, side: THREE.DoubleSide, depthWrite: false, opacity: .85
+    }));
+  };
+  [-1, 1].forEach((sx) => {
+    const goal = new THREE.Group();
+    const postGeo = new THREE.CylinderGeometry(0.085, 0.085, GH, 10);
+    [-GW / 2, GW / 2].forEach((z) => {
+      const post = new THREE.Mesh(postGeo, frameMat);
+      post.position.set(0, GH / 2, z);
+      goal.add(post);
+    });
+    const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, GW + 0.18, 10), frameMat);
+    bar.rotation.x = Math.PI / 2;
+    bar.position.set(0, GH, 0);
+    goal.add(bar);
+    /* الشبكة: خلفية + جنبين + سقف */
+    const back = mkNet(GW, GH);
+    back.position.set(GD, GH / 2, 0);
+    back.rotation.y = Math.PI / 2;
+    goal.add(back);
+    [-GW / 2, GW / 2].forEach((z) => {
+      const side = mkNet(GD, GH);
+      side.position.set(GD / 2, GH / 2, z);
+      goal.add(side);
+    });
+    const top = mkNet(GD, GW);
+    top.rotation.x = -Math.PI / 2;
+    top.rotation.z = Math.PI / 2;
+    top.position.set(GD / 2, GH, 0);
+    goal.add(top);
+    goal.position.set(sx * 52.5, 0.06, 0);
+    if (sx < 0) goal.rotation.y = Math.PI;
+    scene.add(goal);
+  });
+   }
