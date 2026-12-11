@@ -1501,6 +1501,27 @@ function cityGroundTexture() {
   return t;
 }
 
+function dayFacadeTexture() {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 512;
+  const g = c.getContext('2d');
+  /* خرسانة فاتحة + شبابيك زجاج أزرق + بلاطات أدوار */
+  g.fillStyle = '#d3d7dc'; g.fillRect(0, 0, 256, 512);
+  for (let y = 0; y < 512; y += 16) {
+    g.fillStyle = 'rgba(232,235,240,.9)'; g.fillRect(0, y, 256, 4);
+    for (let x = 0; x < 256; x += 16) {
+      const shade = 0.55 + Math.random() * 0.35;
+      const glass = Math.random() < 0.14 ? '#9fb2c2' : `rgba(${Math.round(96 * shade + 40)},${Math.round(118 * shade + 50)},${Math.round(146 * shade + 60)},1)`;
+      g.fillStyle = glass;
+      g.fillRect(x + 3, y + 5, 10, 8);
+    }
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return t;
+}
+
 function windowsTexture() {
   const c = document.createElement('canvas');
   c.width = 128; c.height = 256;
@@ -1633,6 +1654,7 @@ function buildSurroundings() {
     emissive: 0xffffff, emissiveMap: winTex, emissiveIntensity: .5
   });
   NIGHT.mats.bMat = bMat;
+  NIGHT.dayFacade = dayFacadeTexture();
   const nB = isSmallScreen() ? 120 : 230;
   const buildings = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), bMat, nB);
   for (let i = 0; i < nB; i++) {
@@ -2072,7 +2094,11 @@ function applyMode(mode) {
   if (M.glowSkin) { M.glowSkin.emissiveIntensity = day ? .12 : 1.75; M.glowSkin.color.set(day ? 0xcdd0d6 : 0x9a9aa4); }
   if (M.led) M.led.color.set(day ? 0xe6e6e6 : 0xffffff);
   if (M.warm) M.warm.color.set(day ? 0xf0dcc0 : 0xffc078);
-  if (M.bMat) { M.bMat.emissiveIntensity = day ? .04 : .5; M.bMat.color.set(day ? 0xa9b1bd : 0x191b24); }
+  if (M.bMat) {
+    M.bMat.emissiveIntensity = day ? .04 : .5;
+    M.bMat.color.set(day ? 0xffffff : 0x191b24);
+    if (NIGHT.dayFacade && M.bMat.map !== NIGHT.dayFacade) { M.bMat.map = NIGHT.dayFacade; M.bMat.needsUpdate = true; }
+  }
   if (NIGHT.pts.lamps) NIGHT.pts.lamps.opacity = day ? .18 : .9;
   if (NIGHT.pts.traffic) NIGHT.pts.traffic.opacity = day ? .3 : .95;
   if (M.pitch) M.pitch.emissiveIntensity = day ? .16 : .42;
@@ -2344,4 +2370,4 @@ function buildGoals() {
     if (sx < 0) goal.rotation.y = Math.PI;
     scene.add(goal);
   });
-            }
+       }
