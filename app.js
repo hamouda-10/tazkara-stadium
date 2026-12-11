@@ -231,7 +231,8 @@ function renderSeatSheet() {
    ============================================================ */
 const holder = $('#canvasHolder');
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1,
+  window.matchMedia('(max-width: 760px)').matches ? 1.5 : 2));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.32;
@@ -607,7 +608,7 @@ function outward(angle) {
 
 const VIEW = {
   overview() {
-    const aspect = camera.aspect || 1.2;
+    const aspect = Math.max(camera.aspect || 1.2, 0.82);
     const fov = (camera.fov * Math.PI) / 180;
     const dV = 150 / (2 * Math.tan(fov / 2));
     const dH = 184 / (2 * Math.tan(fov / 2) * aspect);
@@ -731,16 +732,28 @@ function updateLabels() {
   if (!labelNodes.length) return;
   const w = holder.clientWidth, h = holder.clientHeight;
   const v = new THREE.Vector3();
-  labelNodes.forEach((l) => {
-    v.copy(l.pos).project(camera);
-    const x = (v.x * 0.5 + 0.5) * w;
-    const y = (-v.y * 0.5 + 0.5) * h;
-    const visible = v.z < 1 && x > -60 && x < w + 60 && y > -40 && y < h + 40;
-    l.node.style.display = visible ? '' : 'none';
-    if (visible) { l.node.style.left = x + 'px'; l.node.style.top = y + 'px'; }
+  const order = labelNodes
+    .map((l) => {
+      v.copy(l.pos).project(camera);
+      return { l, x: (v.x * 0.5 + 0.5) * w, y: (-v.y * 0.5 + 0.5) * h, z: v.z };
+    })
+    .sort((a, b) => a.z - b.z);
+  const placed = [];
+  order.forEach((it) => {
+    const node = it.l.node;
+    const onScreen = it.z < 1 && it.x > -40 && it.x < w + 40 && it.y > -30 && it.y < h + 30;
+    if (!onScreen) { node.style.display = 'none'; return; }
+    node.style.display = '';
+    node.style.left = it.x + 'px';
+    node.style.top = it.y + 'px';
+    const bw = node.offsetWidth || 92, bh = node.offsetHeight || 26;
+    const box = { x0: it.x - bw / 2, y0: it.y - bh / 2, x1: it.x + bw / 2, y1: it.y + bh / 2 };
+    const pinned = node.classList.contains('hot') || node.classList.contains('picked');
+    const clash = placed.some((b) => box.x0 < b.x1 && box.x1 > b.x0 && box.y0 < b.y1 && box.y1 > b.y0);
+    if (clash && !pinned) { node.style.display = 'none'; return; }
+    placed.push(box);
   });
 }
-
 function setHotStand(id) {
   state.hotStand = id;
   labelNodes.forEach((l) => {
