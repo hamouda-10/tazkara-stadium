@@ -557,7 +557,8 @@ function buildStadium() {
     mast.position.set(px, 27, pz);
     scene.add(mast);
     const housing = new THREE.Mesh(new THREE.BoxGeometry(7.4, 2.6, 1.0),
-      new THREE.MeshStandardMaterial({ color: 0xa2a8b2, roughness: .5, metalness: .55 }));
+      new THREE.MeshStandardMaterial({ color: 0xd9dde3, roughness: .45, metalness: .35,
+        emissive: 0xffe9b8, emissiveIntensity: .35 }));
     housing.position.set(px, 54, pz);
     housing.lookAt(0, 4, 0);
     scene.add(housing);
@@ -2579,4 +2580,4 @@ function buildGoals() {
     if (sx < 0) goal.rotation.y = Math.PI;
     scene.add(goal);
   });
-       }
+                                      }
