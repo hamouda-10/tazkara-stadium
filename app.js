@@ -403,8 +403,9 @@ function buildStadium() {
   scene.add(ground);
 
   /* مدرج خرساني خارجي */
-  const apron = ellipseRing(G.RX0 - 6, G.RZ0 - 5, G.RX0 + 44, G.RZ0 + 38,
-    new THREE.MeshStandardMaterial({ color: 0x14141d, roughness: 1 }), 0.02);
+  const apronMat = new THREE.MeshStandardMaterial({ color: 0x14141d, roughness: 1 });
+  NIGHT.mats.apron = apronMat;
+  const apron = ellipseRing(G.RX0 - 6, G.RZ0 - 5, G.RX0 + 44, G.RZ0 + 38, apronMat, 0.02);
   scene.add(apron);
 
   /* مضمار الجري */
@@ -555,8 +556,8 @@ function buildStadium() {
     const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 1.1, 54, 8), mastMat);
     mast.position.set(px, 27, pz);
     scene.add(mast);
-    const housing = new THREE.Mesh(new THREE.BoxGeometry(9.6, 3.4, 1.5),
-      new THREE.MeshStandardMaterial({ color: 0x1a1c26, roughness: .6, metalness: .5 }));
+    const housing = new THREE.Mesh(new THREE.BoxGeometry(7.4, 2.6, 1.0),
+      new THREE.MeshStandardMaterial({ color: 0xa2a8b2, roughness: .5, metalness: .55 }));
     housing.position.set(px, 54, pz);
     housing.lookAt(0, 4, 0);
     scene.add(housing);
@@ -1802,19 +1803,93 @@ function buildSurroundings() {
 
   /* شجر */
   const nT = isSmallScreen() ? 150 : 360;
-  const trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.5, 0.7, 5, 5), new THREE.MeshStandardMaterial({ color: 0x2a2118, roughness: 1 }), nT);
-  const leaves = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(3.4, 0), new THREE.MeshStandardMaterial({ color: 0x1d3a26, roughness: 1 }), nT);
+  const trunkMat = new THREE.MeshStandardMaterial({ color: 0x2a2118, roughness: 1 });
+  const leafMatA = new THREE.MeshStandardMaterial({ color: 0x2b5334, roughness: 1, flatShading: true });
+  const leafMatB = new THREE.MeshStandardMaterial({ color: 0x38653c, roughness: 1, flatShading: true });
+  const trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.42, 0.75, 5.4, 6), trunkMat, nT);
+  const leaves = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(2.9, 1), leafMatA, nT);
+  const leaves2 = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(2.0, 1), leafMatB, nT);
+  const leafTones = [[1, 1, 1], [.86, .96, .84], [1.05, 1.02, .88], [.78, .92, .86], [1.08, .96, .82]];
   for (let i = 0; i < nT; i++) {
     const a = Math.random() * Math.PI * 2;
     const band = i % 3;
     const r = band === 0 ? 128 + Math.random() * 40 : band === 1 ? 176 + Math.random() * 60 : 240 + Math.random() * 190;
     const x = Math.cos(a) * r, z = Math.sin(a) * r;
-    dummy.position.set(x, 2.5, z); dummy.rotation.set(0, Math.random() * 3, 0); dummy.scale.set(1, 1, 1);
+    const scl = 0.82 + Math.random() * 0.5;
+    dummy.position.set(x, 2.7 * scl, z); dummy.rotation.set(0, Math.random() * 3, 0); dummy.scale.set(scl, scl, scl);
     dummy.updateMatrix(); trunks.setMatrixAt(i, dummy.matrix);
-    dummy.position.set(x, 6.2, z); dummy.scale.set(1 + Math.random() * .4, .9 + Math.random() * .4, 1 + Math.random() * .4);
+    const tn = leafTones[i % leafTones.length];
+    dummy.position.set(x + (Math.random() - .5) * .6, 6.0 * scl, z + (Math.random() - .5) * .6);
+    dummy.rotation.set(Math.random() * .4, Math.random() * 3, Math.random() * .4);
+    dummy.scale.set(scl * (0.95 + Math.random() * .3), scl * (0.85 + Math.random() * .3), scl * (0.95 + Math.random() * .3));
     dummy.updateMatrix(); leaves.setMatrixAt(i, dummy.matrix);
+    leaves.setColorAt(i, new THREE.Color().setRGB(tn[0], tn[1], tn[2]));
+    dummy.position.set(x + (Math.random() - .5) * 1.8, 7.9 * scl, z + (Math.random() - .5) * 1.8);
+    dummy.scale.set(scl * (0.8 + Math.random() * .35), scl * (0.7 + Math.random() * .3), scl * (0.8 + Math.random() * .35));
+    dummy.updateMatrix(); leaves2.setMatrixAt(i, dummy.matrix);
+    leaves2.setColorAt(i, new THREE.Color().setRGB(tn[0] * 1.05, tn[1] * 1.04, tn[2] * .95));
   }
-  scene.add(trunks, leaves);
+  if (leaves.instanceColor) leaves.instanceColor.needsUpdate = true;
+  if (leaves2.instanceColor) leaves2.instanceColor.needsUpdate = true;
+  scene.add(trunks, leaves, leaves2);
+  NIGHT.mats.leafA = leafMatA; NIGHT.mats.leafB = leafMatB;
+
+  /* جمهور على الساحة وطوابير على البوابات */
+  const nP = isSmallScreen() ? 260 : 700;
+  const people = new THREE.InstancedMesh(
+    new THREE.CapsuleGeometry(0.4, 1.1, 3, 6),
+    new THREE.MeshStandardMaterial({ roughness: .95, metalness: 0 }), nP);
+  const pTones = [[.85, .18, .22], [.16, .24, .52], [.92, .92, .9], [.2, .2, .24], [.9, .78, .3], [.2, .45, .3]];
+  let pi = 0;
+  const placePerson = (x, z) => {
+    if (pi >= nP) return;
+    dummy.position.set(x, 0.95, z);
+    dummy.rotation.set(0, Math.random() * 6.28, 0);
+    dummy.scale.set(1, 0.9 + Math.random() * .3, 1);
+    dummy.updateMatrix();
+    people.setMatrixAt(pi, dummy.matrix);
+    const c = pTones[pi % pTones.length];
+    people.setColorAt(pi, new THREE.Color().setRGB(c[0], c[1], c[2]));
+    pi++;
+  };
+  /* على الساحة حول الاستاد */
+  for (let i = 0; i < nP * 0.55; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const r = 130 + Math.random() * 26;
+    placePerson(Math.cos(a) * r, Math.sin(a) * r * 0.9);
+  }
+  /* طوابير على أربع بوابات */
+  for (let gI = 0; gI < 4; gI++) {
+    const ga = (gI / 4) * Math.PI * 2 + 0.4;
+    for (let i = 0; i < nP * 0.11; i++) {
+      const rr = 132 + (i % 9) * 1.5;
+      const spread = ((i / 9) | 0) * 0.9 - 3.6;
+      const a = ga + spread / rr;
+      placePerson(Math.cos(a) * rr, Math.sin(a) * rr * 0.9);
+    }
+  }
+  people.count = pi;
+  if (people.instanceColor) people.instanceColor.needsUpdate = true;
+  scene.add(people);
+
+  /* أكشاك ومطاعم وبانرات على المداخل */
+  const nK = isSmallScreen() ? 8 : 14;
+  const kioskBody = new THREE.InstancedMesh(new THREE.BoxGeometry(6.5, 3.0, 4.2),
+    new THREE.MeshStandardMaterial({ color: 0xd8d5cc, roughness: .8 }), nK);
+  const kioskTop = new THREE.InstancedMesh(new THREE.BoxGeometry(7.0, 0.5, 4.6),
+    new THREE.MeshStandardMaterial({ color: 0xfff0cc, emissive: 0xffcf87, emissiveIntensity: 1.4, roughness: .5 }), nK);
+  NIGHT.mats.kioskTop = kioskTop.material;
+  for (let i = 0; i < nK; i++) {
+    const a = (i / nK) * Math.PI * 2 + 0.22;
+    const r = 150 + Math.random() * 8;
+    const x = Math.cos(a) * r, z = Math.sin(a) * r * 0.9;
+    dummy.rotation.set(0, -a, 0);
+    dummy.position.set(x, 1.5, z); dummy.scale.set(1, 1, 1);
+    dummy.updateMatrix(); kioskBody.setMatrixAt(i, dummy.matrix);
+    dummy.position.set(x, 3.25, z);
+    dummy.updateMatrix(); kioskTop.setMatrixAt(i, dummy.matrix);
+  }
+  scene.add(kioskBody, kioskTop);
 
   /* عربيات في الجراجات */
   const nC = isSmallScreen() ? 130 : 260;
@@ -2215,6 +2290,10 @@ function applyMode(mode) {
   const M = NIGHT.mats;
   if (M.lamp) M.lamp.emissiveIntensity = day ? .3 : 1.5;
   if (M.fins) M.fins.color.set(day ? 0x9aa1ad : 0x30343f);
+  if (M.apron) M.apron.color.set(day ? 0xb9bdc3 : 0x14141d);
+  if (M.kioskTop) M.kioskTop.emissiveIntensity = day ? .25 : 1.4;
+  if (M.leafA) M.leafA.color.set(day ? 0x3d6b45 : 0x2b5334);
+  if (M.leafB) M.leafB.color.set(day ? 0x4b7a4e : 0x38653c);
   if (M.roof) { M.roof.color.set(day ? 0xb9bfc8 : 0x6a707c); M.roof.emissiveIntensity = day ? .06 : .16; }
   if (M.soffit) M.soffit.color.set(day ? 0x4c5058 : 0x2b2e38);
   if (M.purlins) M.purlins.color.set(day ? 0xd2d7de : 0x3a3e48);
