@@ -266,13 +266,13 @@ function pitchTexture() {
   c.width = W; c.height = H;
   const g = c.getContext('2d');
   const grad = g.createLinearGradient(0, 0, 0, H);
-  grad.addColorStop(0, '#2e9c57');
-  grad.addColorStop(0.5, '#27894b');
-  grad.addColorStop(1, '#227a44');
+  grad.addColorStop(0, '#43b46b');
+  grad.addColorStop(0.5, '#38a45c');
+  grad.addColorStop(1, '#2f9250');
   g.fillStyle = grad; g.fillRect(0, 0, W, H);
   const bands = 22;
   for (let i = 0; i < bands; i++) {
-    g.fillStyle = i % 2 ? 'rgba(255,255,255,.055)' : 'rgba(0,0,0,.055)';
+    g.fillStyle = i % 2 ? 'rgba(255,255,255,.095)' : 'rgba(0,0,0,.085)';
     g.fillRect(i * W / bands, 0, W / bands, H);
   }
   /* قصّة ناعمة عبر عرض الملعب */
@@ -281,7 +281,7 @@ function pitchTexture() {
     g.fillRect(0, i * H / 8, W, H / 8);
   }
   g.strokeStyle = 'rgba(255,255,255,.86)';
-  g.lineWidth = 0.14 * M;
+  g.lineWidth = 0.17 * M;
   const m = 0.7 * M;
   const rect = (x, y, w, h) => { g.strokeRect(m + x * M, m + y * M, w * M, h * M); };
   const circle = (x, y, r, a0 = 0, a1 = Math.PI * 2) => {
@@ -412,9 +412,13 @@ function buildStadium() {
   scene.add(track);
 
   /* الملعب */
+  const pitchTex = pitchTexture();
   const pitch = new THREE.Mesh(
     new THREE.PlaneGeometry(105, 68).rotateX(-Math.PI / 2),
-    new THREE.MeshStandardMaterial({ map: pitchTexture(), color: 0xbdbdbd, roughness: .95, metalness: 0 })
+    new THREE.MeshStandardMaterial({
+      map: pitchTex, emissiveMap: pitchTex, emissive: 0xffffff, emissiveIntensity: .42,
+      color: 0xd8d8d8, roughness: .92, metalness: 0
+    })
   );
   pitch.position.y = 0.06;
   scene.add(pitch);
@@ -439,6 +443,11 @@ function buildStadium() {
     ], stand.a0, stand.a1, 22, edgeMat);
     scene.add(edge);
   });
+
+  /* جدار داخلي داكن يسدّ فراغات الزوايا بين المدرجات (كان بيبان منه ضوء الواجهة) */
+  const gapWall = ellipseSurface([[36.9, 30.9, 0], [36.9, 30.9, 30.2]], 0, Math.PI * 2, 160,
+    new THREE.MeshStandardMaterial({ color: 0x0b0c11, roughness: .95, metalness: .05, side: THREE.DoubleSide }));
+  scene.add(gapWall);
 
   /* الكراسي */
   const total = STANDS.reduce((acc, s) => acc + s.blocks.length * s.rows * s.spc, 0);
@@ -631,8 +640,8 @@ const VIEW = {
     const dH = 268 / (2 * Math.tan(fov / 2) * aspect);
     const portrait = aspect < 0.9;
     const d = Math.max(dV, dH * (portrait ? 0.88 : 1));
-    const dir = new THREE.Vector3(0.46, 0.30, 0.84).normalize();
-    return { pos: dir.multiplyScalar(d), tgt: new THREE.Vector3(0, portrait ? 6 : 30, 0) };
+    const dir = new THREE.Vector3(0.46, 0.37, 0.82).normalize();
+    return { pos: dir.multiplyScalar(d), tgt: new THREE.Vector3(0, portrait ? 4 : 22, 0) };
   },
   stand(stand) {
     const a = (stand.a0 + stand.a1) / 2;
@@ -2220,4 +2229,4 @@ function buildGoals() {
     if (sx < 0) goal.rotation.y = Math.PI;
     scene.add(goal);
   });
-   }
+       }
