@@ -669,3 +669,23 @@ body{overflow:hidden}
   .lbl small{display:none}
   .hintline{display:none}
 }
+
+/* مفتاح الوضع الليلي/النهاري */
+.modebtn{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:7px 12px;border-radius:999px;cursor:pointer;
+  background:rgba(14,14,20,.62);border:1px solid rgba(255,255,255,.14);
+  color:#f2f0f6;font-family:var(--font-body);font-size:11.5px;line-height:1;
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  transition:background .2s,border-color .2s,transform .12s;
+}
+.modebtn:hover{background:rgba(26,26,34,.8);border-color:rgba(247,208,96,.45)}
+.modebtn:active{transform:scale(.96)}
+.modebtn span{font-size:13px;color:var(--gold)}
+.modebtn b{font-weight:700;letter-spacing:.2px}
+body.mode-day .modebtn{background:rgba(255,255,255,.72);border-color:rgba(20,26,38,.16);color:#161a22}
+body.mode-day .modebtn span{color:#c8892a}
+@media (max-width:560px){
+  .modebtn{padding:6px 10px;font-size:11px}
+  .modebtn b{display:none}
+}
