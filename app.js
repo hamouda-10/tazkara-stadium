@@ -240,7 +240,7 @@ holder.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(0x0a0a12, 420, 900);
-const camera = new THREE.PerspectiveCamera(42, 1, 0.5, 900);
+const camera = new THREE.PerspectiveCamera(42, 1, 0.5, 2200);
 
 const SEAT_COLORS = {
   avail: new THREE.Color('#3f4a6b'),
@@ -2105,4 +2105,4 @@ function updateTraffic(dt) {
     arr[i * 3 + 2] = Math.sin(d.a) * d.rz;
   }
   sim.traffic.geometry.attributes.position.needsUpdate = true;
-}
+                                                                 }
