@@ -1837,13 +1837,13 @@ function buildSurroundings() {
   /* جمهور على الساحة وطوابير على البوابات */
   const nP = isSmallScreen() ? 260 : 700;
   const people = new THREE.InstancedMesh(
-    new THREE.CapsuleGeometry(0.4, 1.1, 3, 6),
-    new THREE.MeshStandardMaterial({ roughness: .95, metalness: 0 }), nP);
-  const pTones = [[.85, .18, .22], [.16, .24, .52], [.92, .92, .9], [.2, .2, .24], [.9, .78, .3], [.2, .45, .3]];
+    new THREE.CapsuleGeometry(0.34, 0.95, 3, 6),
+    new THREE.MeshStandardMaterial({ roughness: .98, metalness: 0 }), nP);
+  const pTones = [[.17, .11, .12], [.10, .13, .21], [.14, .15, .17], [.21, .18, .15], [.15, .21, .17], [.24, .21, .23], [.18, .15, .12], [.11, .18, .24]];
   let pi = 0;
   const placePerson = (x, z) => {
     if (pi >= nP) return;
-    dummy.position.set(x, 0.95, z);
+    dummy.position.set(x, 0.82, z);
     dummy.rotation.set(0, Math.random() * 6.28, 0);
     dummy.scale.set(1, 0.9 + Math.random() * .3, 1);
     dummy.updateMatrix();
@@ -1874,10 +1874,10 @@ function buildSurroundings() {
 
   /* أكشاك ومطاعم وبانرات على المداخل */
   const nK = isSmallScreen() ? 8 : 14;
-  const kioskBody = new THREE.InstancedMesh(new THREE.BoxGeometry(6.5, 3.0, 4.2),
-    new THREE.MeshStandardMaterial({ color: 0xd8d5cc, roughness: .8 }), nK);
-  const kioskTop = new THREE.InstancedMesh(new THREE.BoxGeometry(7.0, 0.5, 4.6),
-    new THREE.MeshStandardMaterial({ color: 0xfff0cc, emissive: 0xffcf87, emissiveIntensity: 1.4, roughness: .5 }), nK);
+  const kioskBody = new THREE.InstancedMesh(new THREE.BoxGeometry(6.0, 2.8, 4.0),
+    new THREE.MeshStandardMaterial({ color: 0x6f6b63, roughness: .95 }), nK);
+  const kioskTop = new THREE.InstancedMesh(new THREE.BoxGeometry(6.4, 0.42, 4.2),
+    new THREE.MeshStandardMaterial({ color: 0x8b8577, emissive: 0xffcf87, emissiveIntensity: .12, roughness: .85 }), nK);
   NIGHT.mats.kioskTop = kioskTop.material;
   for (let i = 0; i < nK; i++) {
     const a = (i / nK) * Math.PI * 2 + 0.22;
@@ -2291,7 +2291,7 @@ function applyMode(mode) {
   if (M.lamp) M.lamp.emissiveIntensity = day ? .3 : 1.5;
   if (M.fins) M.fins.color.set(day ? 0x9aa1ad : 0x30343f);
   if (M.apron) M.apron.color.set(day ? 0xb9bdc3 : 0x14141d);
-  if (M.kioskTop) M.kioskTop.emissiveIntensity = day ? .25 : 1.4;
+  if (M.kioskTop) { M.kioskTop.emissiveIntensity = day ? .08 : 1.15; M.kioskTop.color.set(day ? 0x8b8577 : 0xfff0cc); }
   if (M.leafA) M.leafA.color.set(day ? 0x3d6b45 : 0x2b5334);
   if (M.leafB) M.leafB.color.set(day ? 0x4b7a4e : 0x38653c);
   if (M.roof) { M.roof.color.set(day ? 0xb9bfc8 : 0x6a707c); M.roof.emissiveIntensity = day ? .06 : .16; }
@@ -2306,8 +2306,8 @@ function applyMode(mode) {
     M.bMat.color.set(day ? 0xffffff : 0x191b24);
     if (NIGHT.dayFacade && M.bMat.map !== NIGHT.dayFacade) { M.bMat.map = NIGHT.dayFacade; M.bMat.needsUpdate = true; }
   }
-  if (NIGHT.pts.lamps) NIGHT.pts.lamps.opacity = day ? .18 : .9;
-  if (NIGHT.pts.traffic) NIGHT.pts.traffic.opacity = day ? .3 : .95;
+  if (NIGHT.pts.lamps) NIGHT.pts.lamps.opacity = day ? .04 : .9;
+  if (NIGHT.pts.traffic) NIGHT.pts.traffic.opacity = day ? .12 : .95;
   if (M.pitch) M.pitch.emissiveIntensity = day ? .16 : .42;
   if (M.ground) { M.ground.emissiveIntensity = day ? .06 : .34; M.ground.color.set(day ? 0xffffff : 0x2b303c); }
   renderer.toneMappingExposure = day ? 1.12 : 1.32;
@@ -2417,16 +2417,18 @@ function buildCityLife() {
   /* محطة مترو/قطار بسقف مضاء */
   const station = new THREE.Group();
   const canopy = new THREE.Mesh(
-    new THREE.CylinderGeometry(15, 15, 110, 16, 1, true, 0, Math.PI * 0.55),
+    new THREE.BoxGeometry(112, 1.0, 32),
     new THREE.MeshStandardMaterial({
-      color: 0x4a5468, roughness: .55, metalness: .45, side: THREE.DoubleSide,
-      emissive: 0xffb070, emissiveIntensity: .35
+      color: 0x3c4350, roughness: .8, metalness: .2,
+      emissive: 0xffd8a0, emissiveIntensity: .12
     })
   );
-  canopy.rotation.z = Math.PI / 2;
-  canopy.rotation.y = Math.PI / 2;
-  canopy.position.y = 9;
+  canopy.position.set(0, 9.4, 2);
   station.add(canopy);
+  const fascia = new THREE.Mesh(new THREE.BoxGeometry(113, 1.6, 0.5),
+    new THREE.MeshStandardMaterial({ color: 0x2a3038, roughness: .9 }));
+  fascia.position.set(0, 8.9, 18.2);
+  station.add(fascia);
   const strip = new THREE.Mesh(
     new THREE.BoxGeometry(120, 1.1, 2.2),
     new THREE.MeshBasicMaterial({ color: 0xffe0a8, toneMapped: false })
@@ -2577,4 +2579,4 @@ function buildGoals() {
     if (sx < 0) goal.rotation.y = Math.PI;
     scene.add(goal);
   });
-}
+       }
