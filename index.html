@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>تذكرة | حجز تذاكر استاد القاهرة الدولي</title>
+<meta name="description" content="ديمو عربي لحجز تذاكر المباريات: خريطة استاد ثلاثية الأبعاد، اختيار المدرج ثم البلوك ثم الكرسي، دفع تجريبي وتذكرة إلكترونية بكود QR.">
+<meta name="theme-color" content="#0b0b10">
+<meta property="og:title" content="تذكرة | حجز تذاكر استاد القاهرة الدولي">
+<meta property="og:description" content="خريطة استاد ثلاثية الأبعاد واختيار الكرسي في المتصفح.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;900&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b0b10'/%3E%3Cpath d='M20 20h24v6H33v20h-7V26h-6z' fill='%23f7d060'/%3E%3C/svg%3E">
+</head>
+<body>
+<div class="app">
+
+  <header class="bar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">ت</span>
+      <span class="brand-text"><strong>تذكرة</strong><small>حجز تذاكر المباريات</small></span>
+    </div>
+
+    <ol class="steps" id="steps" aria-label="خطوات الحجز">
+      <li data-step="stand"><span class="n">1</span><span class="t">المدرج</span></li>
+      <li data-step="block"><span class="n">2</span><span class="t">البلوك</span></li>
+      <li data-step="seat"><span class="n">3</span><span class="t">الكرسي</span></li>
+      <li data-step="pay"><span class="n">4</span><span class="t">الدفع</span></li>
+    </ol>
+
+    <div class="bar-actions">
+      <span class="hold" id="hold" hidden><span class="hold-dot"></span>الحجز محفوظ لك <b id="holdTime">15:00</b></span>
+      <button class="ghost" id="resetBtn" type="button">حجز جديد</button>
+    </div>
+  </header>
+
+  <main class="main">
+    <section class="stage" id="stageWrap" aria-label="خريطة الاستاد">
+      <div class="canvas-holder" id="canvasHolder"></div>
+      <div class="labels" id="labels"></div>
+
+      <div class="match-strip">
+        <div class="comp" id="comp"></div>
+        <div class="teams">
+          <div class="team"><span class="crest" id="crestHome">أ</span><span class="tname" id="nameHome"></span></div>
+          <span class="vs">×</span>
+          <div class="team"><span class="crest" id="crestAway">ز</span><span class="tname" id="nameAway"></span></div>
+        </div>
+        <div class="when" id="when"></div>
+      </div>
+
+      <div class="stage-hint" id="hint">اسحب لتدوير الاستاد · اضغط على المدرج اللي عايزه</div>
+
+      <div class="stage-tools">
+        <button type="button" id="zoomIn" title="تقريب" aria-label="تقريب">+</button>
+        <button type="button" id="zoomOut" title="تبعيد" aria-label="تبعيد">−</button>
+        <button type="button" id="resetView" title="إعادة الزاوية" aria-label="إعادة الزاوية">↺</button>
+      </div>
+
+      <div class="seatview" id="seatHud" hidden>
+        <div class="sv-badge"><span class="sv-dot"></span> منظر من الكرسي</div>
+        <div class="sv-main">
+          <div class="sv-where">
+            <div class="sv-line" id="svStand">—</div>
+            <div class="sv-line strong" id="svSeat">—</div>
+          </div>
+          <div class="sv-price"><b id="svPrice">—</b><span>للکرسی شامل الرسوم</span></div>
+        </div>
+        <div class="sv-actions">
+          <button class="primary" id="svBuy" type="button">اشتري الكرسي ده</button>
+          <button class="secondary" id="svChange" type="button">غيّر الكرسي</button>
+        </div>
+      </div>
+
+      <div class="seat-tip" id="seatTip" hidden></div>
+      <div class="toast" id="toast" role="status" aria-live="polite"></div>
+      <div class="loading" id="loading"><span class="spinner"></span> جاري تجهيز خريطة الاستاد…</div>
+    </section>
+
+    <aside class="panel" aria-label="تفاصيل الحجز">
+      <div class="panel-head">
+        <div class="panel-head-row">
+          <h1 id="panelTitle">اختار المدرج</h1>
+          <button class="link" id="backBtn" type="button" hidden>رجوع</button>
+        </div>
+        <p id="panelSub">أسعار المدرجات للفرد الواحد، وتقدر تحجز لحد 4 كراسي في الحجز الواحد.</p>
+      </div>
+
+      <div class="panel-body" id="panelBody"></div>
+
+      <div class="panel-foot" id="panelFoot" hidden>
+        <div class="sum">
+          <div class="sum-line"><span>عدد الكراسي</span><b id="sumCount">0</b></div>
+          <div class="sum-line"><span>الإجمالي</span><b class="big" id="sumTotal">0 جنيه</b></div>
+        </div>
+        <button class="primary" id="ctaBtn" type="button" disabled>كمّل الدفع</button>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<div class="modal" id="checkoutModal" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="coTitle">
+    <div class="sheet-head">
+      <h2 id="coTitle">إتمام الحجز</h2>
+      <button class="x" type="button" data-close aria-label="إغلاق">×</button>
+    </div>
+    <div class="sheet-body" id="coBody"></div>
+  </div>
+</div>
+
+<div class="modal" id="ticketModal" hidden>
+  <div class="sheet ticket-sheet" role="dialog" aria-modal="true" aria-labelledby="tkTitle">
+    <div class="sheet-head">
+      <h2 id="tkTitle">تذكرة الحجز</h2>
+      <button class="x" type="button" data-close aria-label="إغلاق">×</button>
+    </div>
+    <div class="sheet-body" id="tkBody"></div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
