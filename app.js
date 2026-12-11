@@ -380,7 +380,7 @@ function buildStadium() {
   /* الملعب */
   const pitch = new THREE.Mesh(
     new THREE.PlaneGeometry(105, 68).rotateX(-Math.PI / 2),
-    new THREE.MeshStandardMaterial({ map: pitchTexture(), color: 0xcfcfcf, roughness: .95, metalness: 0 })
+    new THREE.MeshStandardMaterial({ map: pitchTexture(), color: 0xbdbdbd, roughness: .95, metalness: 0 })
   );
   pitch.position.y = 0.06;
   scene.add(pitch);
@@ -1207,6 +1207,517 @@ function showTicket(list, stand, block, total, name) {
   toast('التذكرة جاهزة، بالتوفيق في الماتش');
 }
 
+
+/* ============================================================
+   محيط الاستاد: سما، طرق، جراجات، مباني، شجر، واجهة مضيئة
+   ============================================================ */
+const isSmallScreen = () => window.matchMedia('(max-width: 760px)').matches;
+
+function skyTexture() {
+  const c = document.createElement('canvas');
+  c.width = 32; c.height = 256;
+  const g = c.getContext('2d');
+  const grad = g.createLinearGradient(0, 0, 0, 256);
+  grad.addColorStop(0, '#04050a');
+  grad.addColorStop(0.45, '#0a0d18');
+  grad.addColorStop(0.72, '#1a1a2c');
+  grad.addColorStop(0.88, '#3a2b38');
+  grad.addColorStop(1, '#20161f');
+  g.fillStyle = grad; g.fillRect(0, 0, 32, 256);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+function cityGroundTexture() {
+  const S = 2048, c = document.createElement('canvas');
+  c.width = c.height = S;
+  const g = c.getContext('2d');
+  const px = (v) => (v / 1400 + 0.5) * S; // world units -> px
+  g.fillStyle = '#0b0c12'; g.fillRect(0, 0, S, S);
+  // green belts
+  g.fillStyle = '#0f1a14';
+  [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => {
+    g.beginPath();
+    g.ellipse(px(sx * 190), px(sz * 190), S * 0.16, S * 0.12, 0, 0, Math.PI * 2);
+    g.fill();
+  });
+  // ring road
+  g.strokeStyle = '#242634'; g.lineWidth = S * 0.016;
+  g.beginPath(); g.ellipse(S / 2, S / 2, px(168), px(150), 0, 0, Math.PI * 2); g.stroke();
+  g.strokeStyle = 'rgba(247,208,96,.16)'; g.lineWidth = 2;
+  g.beginPath(); g.ellipse(S / 2, S / 2, px(168), px(150), 0, 0, Math.PI * 2); g.stroke();
+  g.setLineDash([6, 10]); g.strokeStyle = 'rgba(235,235,245,.18)';
+  g.beginPath(); g.ellipse(S / 2, S / 2, px(168), px(150), 0, 0, Math.PI * 2); g.stroke();
+  g.setLineDash([]);
+  // radial roads
+  g.strokeStyle = '#212330'; g.lineWidth = S * 0.013;
+  [0.6, 2.2, 3.9, 5.5].forEach((a) => {
+    g.beginPath();
+    g.moveTo(S / 2 + Math.cos(a) * px(150), S / 2 + Math.sin(a) * px(150));
+    g.lineTo(S / 2 + Math.cos(a) * px(700), S / 2 + Math.sin(a) * px(700));
+    g.stroke();
+  });
+  // car parks with stall lines
+  const lot = (cx, cz, w, h, rot) => {
+    g.save();
+    g.translate(px(cx), px(cz)); g.rotate(rot);
+    g.fillStyle = '#15161f';
+    g.fillRect(-px(w) / 2, -px(h) / 2, px(w), px(h));
+    g.strokeStyle = 'rgba(200,205,225,.09)'; g.lineWidth = 1.5;
+    for (let x = -w / 2; x <= w / 2; x += 5) {
+      g.beginPath(); g.moveTo(px(x), -px(h) / 2); g.lineTo(px(x), px(h) / 2); g.stroke();
+    }
+    g.restore();
+  };
+  lot(0, -190, 150, 44, 0);
+  lot(0, 190, 150, 44, 0);
+  lot(-190, 0, 44, 140, 0);
+  lot(190, 0, 44, 140, 0);
+  // warm pools of light around the stadium
+  [[-120, -120], [120, -120], [-120, 120], [120, 120]].forEach(([x, z]) => {
+    const rg = g.createRadialGradient(px(x), px(z), 4, px(x), px(z), S * 0.09);
+    rg.addColorStop(0, 'rgba(255,214,140,.14)');
+    rg.addColorStop(1, 'rgba(255,214,140,0)');
+    g.fillStyle = rg;
+    g.fillRect(0, 0, S, S);
+  });
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  return t;
+}
+
+function windowsTexture() {
+  const c = document.createElement('canvas');
+  c.width = 64; c.height = 128;
+  const g = c.getContext('2d');
+  g.fillStyle = '#000'; g.fillRect(0, 0, 64, 128);
+  for (let y = 4; y < 124; y += 8) {
+    for (let x = 4; x < 60; x += 8) {
+      if (Math.random() < 0.42) {
+        g.fillStyle = Math.random() < 0.75 ? 'rgba(255,224,170,.95)' : 'rgba(150,190,255,.8)';
+        g.fillRect(x, y, 4, 4);
+      }
+    }
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+function buildSurroundings() {
+  /* سما */
+  scene.add(new THREE.Mesh(
+    new THREE.SphereGeometry(760, 24, 16),
+    new THREE.MeshBasicMaterial({ map: skyTexture(), side: THREE.BackSide, fog: false, depthWrite: false })
+  ));
+
+  /* أرض المدينة */
+  const city = new THREE.Mesh(
+    new THREE.PlaneGeometry(1400, 1400).rotateX(-Math.PI / 2),
+    new THREE.MeshStandardMaterial({ map: cityGroundTexture(), roughness: 1, metalness: 0 })
+  );
+  city.position.y = -0.12;
+  scene.add(city);
+
+  /* واجهة الاستاد الخارجية + أضلاع مضيئة */
+  const facadeMat = new THREE.MeshStandardMaterial({ color: 0x2b2d3d, roughness: .85, metalness: .15, side: THREE.DoubleSide });
+  const facade = ellipseSurface([[30, 26, 0], [30, 26, 27]], 0, Math.PI * 2, 96, facadeMat);
+  scene.add(facade);
+  const ringMat = new THREE.MeshStandardMaterial({ color: 0x1d1f2b, emissive: 0xf7d060, emissiveIntensity: .35, roughness: .6, side: THREE.DoubleSide });
+  const ring = ellipseSurface([[27.5, 24, 27.4], [33, 28.5, 27.4]], 0, Math.PI * 2, 96, ringMat);
+  scene.add(ring);
+
+  /* سقف حول الحافة */
+  const roofMat = new THREE.MeshStandardMaterial({ color: 0x23252f, roughness: .5, metalness: .45, side: THREE.DoubleSide });
+  const roof = ellipseSurface([[20, 17, 23.5], [31, 27, 26.5]], 0, Math.PI * 2, 96, roofMat);
+  scene.add(roof);
+
+  /* أضلاع الواجهة */
+  const ribGeo = new THREE.BoxGeometry(1.1, 27, 1.6);
+  const ribMat = new THREE.MeshStandardMaterial({ color: 0x343748, roughness: .7, metalness: .3 });
+  const ribs = new THREE.InstancedMesh(ribGeo, ribMat, 72);
+  const glowGeo = new THREE.BoxGeometry(0.35, 22, 0.35);
+  const glowMat = new THREE.MeshStandardMaterial({ color: 0x2a2c38, emissive: 0xffe6a8, emissiveIntensity: 1.2 });
+  const glowRibs = new THREE.InstancedMesh(glowGeo, glowMat, 24);
+  const dummy = new THREE.Object3D();
+  let gi = 0;
+  for (let i = 0; i < 72; i++) {
+    const a = (i / 72) * Math.PI * 2;
+    const rx = G.RX0 + 30.4, rz = G.RZ0 + 26.4;
+    const x = Math.cos(a) * rx, z = Math.sin(a) * rz;
+    const tangent = Math.atan2(-Math.sin(a) * rx, Math.cos(a) * rz);
+    dummy.position.set(x, 13.5, z);
+    dummy.rotation.set(0, -tangent, 0);
+    dummy.scale.set(1, 1, 1);
+    dummy.updateMatrix();
+    ribs.setMatrixAt(i, dummy.matrix);
+    if (i % 3 === 0 && gi < 24) {
+      dummy.position.set(Math.cos(a) * (rx + 0.9), 12, Math.sin(a) * (rz + 0.9));
+      dummy.updateMatrix();
+      glowRibs.setMatrixAt(gi++, dummy.matrix);
+    }
+  }
+  scene.add(ribs, glowRibs);
+
+  /* مباني المدينة */
+  const winTex = windowsTexture();
+  const bMat = new THREE.MeshStandardMaterial({
+    color: 0x191b24, roughness: .95, metalness: .05,
+    emissive: 0xffffff, emissiveMap: winTex, emissiveIntensity: .5
+  });
+  const nB = isSmallScreen() ? 26 : 46;
+  const buildings = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), bMat, nB);
+  for (let i = 0; i < nB; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const r = 275 + Math.random() * 240;
+    const w = 22 + Math.random() * 34;
+    const h = 30 + Math.random() * 105;
+    const d = 24 + Math.random() * 40;
+    dummy.position.set(Math.cos(a) * r, h / 2, Math.sin(a) * r);
+    dummy.rotation.set(0, Math.random() * Math.PI, 0);
+    dummy.scale.set(w, h, d);
+    dummy.updateMatrix();
+    buildings.setMatrixAt(i, dummy.matrix);
+  }
+  scene.add(buildings);
+
+  /* شجر */
+  const nT = isSmallScreen() ? 36 : 70;
+  const trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.5, 0.7, 5, 5), new THREE.MeshStandardMaterial({ color: 0x2a2118, roughness: 1 }), nT);
+  const leaves = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(3.4, 0), new THREE.MeshStandardMaterial({ color: 0x1d3a26, roughness: 1 }), nT);
+  for (let i = 0; i < nT; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const r = 150 + Math.random() * 90;
+    const x = Math.cos(a) * r, z = Math.sin(a) * r;
+    dummy.position.set(x, 2.5, z); dummy.rotation.set(0, Math.random() * 3, 0); dummy.scale.set(1, 1, 1);
+    dummy.updateMatrix(); trunks.setMatrixAt(i, dummy.matrix);
+    dummy.position.set(x, 6.2, z); dummy.scale.set(1 + Math.random() * .4, .9 + Math.random() * .4, 1 + Math.random() * .4);
+    dummy.updateMatrix(); leaves.setMatrixAt(i, dummy.matrix);
+  }
+  scene.add(trunks, leaves);
+
+  /* عربيات في الجراجات */
+  const nC = isSmallScreen() ? 72 : 140;
+  const cars = new THREE.InstancedMesh(new THREE.BoxGeometry(2.0, 1.35, 4.3),
+    new THREE.MeshStandardMaterial({ roughness: .45, metalness: .35 }), nC);
+  const carCols = ['#9aa0ae', '#6e7382', '#242833', '#5f1a1f', '#1b3049', '#b9bcc6'];
+  let ci = 0;
+  for (let lot = 0; lot < 4 && ci < nC; lot++) {
+    for (let r = 0; r < 3 && ci < nC; r++) {
+      for (let k = 0; k < 16 && ci < nC; k++) {
+        if (Math.random() < 0.22) continue;
+        const along = (k - 7.5) * 8.6;
+        const depth = (r - 1) * 13;
+        let x, z, rot;
+        if (lot === 0) { x = along; z = -190 + depth; rot = 0; }
+        else if (lot === 1) { x = along; z = 190 - depth; rot = 0; }
+        else if (lot === 2) { x = -190 - depth; z = along; rot = Math.PI / 2; }
+        else { x = 190 + depth; z = along; rot = Math.PI / 2; }
+        dummy.position.set(x, 0.68, z);
+        dummy.rotation.set(0, rot + (Math.random() - .5) * .04, 0);
+        dummy.scale.set(1, 1, 1);
+        dummy.updateMatrix();
+        cars.setMatrixAt(ci, dummy.matrix);
+        cars.setColorAt(ci, new THREE.Color(carCols[ci % carCols.length]));
+        ci++;
+      }
+    }
+  }
+  cars.count = ci;
+  if (cars.instanceColor) cars.instanceColor.needsUpdate = true;
+  scene.add(cars);
+
+  /* وهج المدينة */
+  const glowTex = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 128;
+    const g = c.getContext('2d');
+    const rg = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    rg.addColorStop(0, 'rgba(255,190,120,.5)');
+    rg.addColorStop(1, 'rgba(255,170,90,0)');
+    g.fillStyle = rg; g.fillRect(0, 0, 128, 128);
+    return new THREE.CanvasTexture(c);
+  })();
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2 + 0.4;
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: .5 }));
+    sp.scale.set(260, 120, 1);
+    sp.position.set(Math.cos(a) * 430, 26, Math.sin(a) * 430);
+    scene.add(sp);
+  }
+}
+
+
+/* ============================================================
+   مباراة حية: ٢٢ لاعب وحكم وكرة وجمهور وأعلام وكاميرات
+   ============================================================ */
+const PITCH = { hx: 52.5, hz: 34 };
+const FORMATION = [
+  [-0.94, 0],
+  [-0.66, -0.55], [-0.66, -0.18], [-0.66, 0.18], [-0.66, 0.55],
+  [-0.30, -0.62], [-0.30, -0.20], [-0.30, 0.20], [-0.30, 0.62],
+  [0.06, -0.30], [0.06, 0.30]
+];
+const KITS = [
+  { name: 'الأهلي', body: '#c31f2b', head: '#e8b58f', shorts: '#ffffff' },
+  { name: 'الزمالك', body: '#f0f0f4', head: '#d9a887', shorts: '#f0f0f4' }
+];
+
+const sim = {
+  t: 0, minute: 0, acc: 0, score: [0, 0], owner: -1, passTimer: 1.4,
+  players: [], bodyMesh: null, headMesh: null, ball: null, vel: new THREE.Vector3(),
+  crowd: null, crowdBase: [], crowdPhase: [], crowdCursor: 0,
+  flashes: null, flashVel: [], flags: [], lastMinute: -1
+};
+
+function buildMatch() {
+  const bodyGeo = new THREE.CylinderGeometry(0.24, 0.30, 1.05, 6);
+  const headGeo = new THREE.SphereGeometry(0.16, 8, 6);
+  const n = 23;
+  sim.bodyMesh = new THREE.InstancedMesh(bodyGeo, new THREE.MeshStandardMaterial({ roughness: .82 }), n);
+  sim.headMesh = new THREE.InstancedMesh(headGeo, new THREE.MeshStandardMaterial({ roughness: .8 }), n);
+
+  const mk = (team, slot, idx) => {
+    const side = team === 0 ? 1 : -1;
+    const bx = slot[0] * PITCH.hx * 0.92 * side;
+    const bz = slot[1] * PITCH.hz * 0.78 * side;
+    return {
+      team, idx,
+      base: new THREE.Vector3(bx, 0, bz),
+      pos: new THREE.Vector3(bx, 0, bz),
+      facing: new THREE.Vector2(side, 0),
+      bob: Math.random() * 6.28
+    };
+  };
+  for (let t = 0; t < 2; t++) FORMATION.forEach((slot, i) => sim.players.push(mk(t, slot, t * 11 + i)));
+  sim.players.push({ team: 2, idx: 22, base: new THREE.Vector3(0, 0, 10), pos: new THREE.Vector3(0, 0, 10), facing: new THREE.Vector2(1, 0), bob: 0 });
+
+  sim.players.forEach((p, i) => {
+    const kit = p.team === 2 ? { body: '#15161c', head: '#e8b58f' } : KITS[p.team];
+    sim.bodyMesh.setColorAt(i, new THREE.Color(kit.body));
+    sim.headMesh.setColorAt(i, new THREE.Color(kit.head));
+  });
+  if (sim.bodyMesh.instanceColor) sim.bodyMesh.instanceColor.needsUpdate = true;
+  if (sim.headMesh.instanceColor) sim.headMesh.instanceColor.needsUpdate = true;
+  scene.add(sim.bodyMesh, sim.headMesh);
+
+  sim.ball = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8),
+    new THREE.MeshStandardMaterial({ color: 0xf7f7fa, roughness: .45, emissive: 0x333333, emissiveIntensity: .2 }));
+  sim.ball.position.set(0, 0.24, 0);
+  scene.add(sim.ball);
+
+  buildCrowd();
+  buildFlags();
+  buildFlashes();
+}
+
+function buildCrowd() {
+  const avail = seatList.filter((s) => !s.sold);
+  const cap = isSmallScreen() ? 1500 : 3200;
+  const picks = [];
+  const step = Math.max(1, Math.floor(avail.length / cap));
+  for (let i = 0; i < avail.length && picks.length < cap; i += step) picks.push(avail[i]);
+
+  const geo = new THREE.BoxGeometry(0.26, 0.44, 0.22);
+  const mat = new THREE.MeshStandardMaterial({ roughness: .95 });
+  sim.crowd = new THREE.InstancedMesh(geo, mat, picks.length);
+  const dummy = new THREE.Object3D();
+  const cols = ['#a8323c', '#c9c9d4', '#6f2530', '#9a9aa8', '#2b3040'];
+  picks.forEach((seat, i) => {
+    const x = seat.p.x, y = seat.p.y + 0.26, z = seat.p.z;
+    sim.crowdBase.push(new THREE.Vector3(x, y, z));
+    sim.crowdPhase.push(Math.random() * 6.28);
+    dummy.position.set(x, y, z);
+    dummy.rotation.set(0, 0, 0);
+    dummy.scale.set(1, 1, 1);
+    dummy.updateMatrix();
+    sim.crowd.setMatrixAt(i, dummy.matrix);
+    sim.crowd.setColorAt(i, new THREE.Color(cols[Math.floor(Math.random() * cols.length)]));
+  });
+  if (sim.crowd.instanceColor) sim.crowd.instanceColor.needsUpdate = true;
+  scene.add(sim.crowd);
+}
+
+function bannerTexture(text, bg, fg) {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 128;
+  const g = c.getContext('2d');
+  g.fillStyle = bg; g.fillRect(0, 0, 256, 128);
+  g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(0, 96, 256, 32);
+  g.fillStyle = fg; g.font = 'bold 62px Cairo, Tajawal, sans-serif';
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText(text, 128, 60);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+function buildFlags() {
+  const mats = [
+    new THREE.MeshStandardMaterial({ map: bannerTexture('الأهلي', '#c31f2b', '#ffffff'), side: THREE.DoubleSide, roughness: .9 }),
+    new THREE.MeshStandardMaterial({ map: bannerTexture('الزمالك', '#f2f2f6', '#c31f2b'), side: THREE.DoubleSide, roughness: .9 })
+  ];
+  const geo = new THREE.PlaneGeometry(7, 3.4);
+  const spots = [[136, 0], [224, 0], [48, 1], [132, 1], [228, 1], [316, 0]];
+  spots.forEach(([deg, m], i) => {
+    const a = deg * D2R;
+    const rx = G.RX0 + 6.5, rz = G.RZ0 + 5;
+    const mesh = new THREE.Mesh(geo, mats[m]);
+    mesh.position.set(Math.cos(a) * rx, 7.4, Math.sin(a) * rz);
+    mesh.lookAt(0, 7.4, 0);
+    mesh.userData.phase = i * 1.3;
+    scene.add(mesh);
+    sim.flags.push(mesh);
+  });
+}
+
+function buildFlashes() {
+  const N = 220;
+  const pos = new Float32Array(N * 3);
+  const col = new Float32Array(N * 3);
+  for (let i = 0; i < N; i++) {
+    const st = STANDS[Math.floor(Math.random() * STANDS.length)];
+    const a = st.a0 + Math.random() * (st.a1 - st.a0);
+    const row = 1 + Math.floor(Math.random() * ROWS);
+    const rr = rowRadii(st, row);
+    pos[i * 3] = Math.cos(a) * rr.rx;
+    pos[i * 3 + 1] = rr.y + 1.4;
+    pos[i * 3 + 2] = Math.sin(a) * rr.rz;
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  sim.flashes = new THREE.Points(geo, new THREE.PointsMaterial({
+    size: 2.6, vertexColors: true, transparent: true, opacity: .95,
+    blending: THREE.AdditiveBlending, depthWrite: false, sizeAttenuation: true
+  }));
+  scene.add(sim.flashes);
+}
+
+function updateMatch(dt) {
+  if (!sim.ball) return;
+  sim.t += dt;
+
+  sim.minute += dt * 1.6;
+  if (sim.minute >= 90) { sim.minute = 0; sim.score = [0, 0]; }
+  const mm = Math.floor(sim.minute);
+  if (mm !== sim.lastMinute) { sim.lastMinute = mm; updateScoreboard(); }
+
+  const ball = sim.ball;
+  if (sim.owner >= 0) {
+    const p = sim.players[sim.owner];
+    ball.position.set(p.pos.x + p.facing.x * 0.5, 0.24, p.pos.z + p.facing.y * 0.5);
+    sim.vel.set(0, 0, 0);
+    sim.passTimer -= dt;
+    if (sim.passTimer <= 0) {
+      const mates = sim.players.filter((q, i) => q.team === p.team && i !== sim.owner);
+      const t = mates[Math.floor(Math.random() * mates.length)];
+      const dx = t.pos.x - ball.position.x, dz = t.pos.z - ball.position.z;
+      const d = Math.hypot(dx, dz) || 1;
+      sim.vel.set(dx / d * 20, 0, dz / d * 20);
+      sim.owner = -1;
+      sim.passTimer = 1.1 + Math.random() * 1.5;
+    }
+  } else {
+    ball.position.x += sim.vel.x * dt;
+    ball.position.z += sim.vel.z * dt;
+    const damp = Math.pow(0.55, dt);
+    sim.vel.multiplyScalar(damp);
+    if (ball.position.z > PITCH.hz - 0.5) { ball.position.z = PITCH.hz - 0.5; sim.vel.z *= -0.6; }
+    if (ball.position.z < -PITCH.hz + 0.5) { ball.position.z = -PITCH.hz + 0.5; sim.vel.z *= -0.6; }
+    if (ball.position.x > PITCH.hx - 0.5) { ball.position.x = PITCH.hx - 0.5; sim.vel.x *= -0.6; }
+    if (ball.position.x < -PITCH.hx + 0.5) { ball.position.x = -PITCH.hx + 0.5; sim.vel.x *= -0.6; }
+    let best = -1, bestD = 1.6;
+    sim.players.forEach((p, i) => {
+      if (p.team === 2) return;
+      const d = Math.hypot(p.pos.x - ball.position.x, p.pos.z - ball.position.z);
+      if (d < bestD) { bestD = d; best = i; }
+    });
+    if (best >= 0 && sim.vel.length() < 16) {
+      sim.owner = best;
+      sim.passTimer = 0.8 + Math.random() * 1.6;
+    }
+  }
+  ball.rotation.x += sim.vel.z * dt * 0.6;
+  ball.rotation.z -= sim.vel.x * dt * 0.6;
+
+  const dummy = new THREE.Object3D();
+  sim.players.forEach((p, i) => {
+    let tx, tz;
+    if (p.team === 2) {
+      tx = ball.position.x * 0.55; tz = ball.position.z * 0.55 + 6;
+    } else {
+      tx = p.base.x + ball.position.x * 0.42;
+      tz = p.base.z + ball.position.z * 0.28;
+      if (sim.owner === i || (sim.owner < 0 && i % 11 === 9)) { tx = ball.position.x; tz = ball.position.z; }
+    }
+    const dx = tx - p.pos.x, dz = tz - p.pos.z;
+    const dist = Math.hypot(dx, dz);
+    const speed = (sim.owner === i ? 5.2 : 7.4);
+    if (dist > 0.4) {
+      const step = Math.min(dist, speed * dt);
+      p.pos.x += dx / dist * step;
+      p.pos.z += dz / dist * step;
+      p.facing.set(dx / dist, dz / dist);
+    }
+    p.bob += dt * 9;
+    const bobY = Math.sin(p.bob) * 0.05;
+    dummy.position.set(p.pos.x, 0.62 + bobY, p.pos.z);
+    dummy.rotation.set(0, Math.atan2(p.facing.x, p.facing.y), 0);
+    dummy.scale.set(1, 1, 1);
+    dummy.updateMatrix();
+    sim.bodyMesh.setMatrixAt(i, dummy.matrix);
+    dummy.position.set(p.pos.x, 1.30 + bobY, p.pos.z);
+    dummy.updateMatrix();
+    sim.headMesh.setMatrixAt(i, dummy.matrix);
+  });
+  sim.bodyMesh.instanceMatrix.needsUpdate = true;
+  sim.headMesh.instanceMatrix.needsUpdate = true;
+
+  const c = sim.crowd;
+  if (c) {
+    const n = Math.min(240, sim.crowdBase.length);
+    for (let k = 0; k < n; k++) {
+      const i = sim.crowdCursor++ % sim.crowdBase.length;
+      const b = sim.crowdBase[i];
+      const ph = sim.crowdPhase[i] + sim.t * 3.1;
+      dummy.position.set(b.x, b.y + Math.sin(ph) * 0.09, b.z);
+      dummy.rotation.set(0, 0, 0);
+      dummy.scale.set(1, 1 + Math.sin(ph) * 0.12, 1);
+      dummy.updateMatrix();
+      c.setMatrixAt(i, dummy.matrix);
+    }
+    c.instanceMatrix.needsUpdate = true;
+  }
+
+  if (sim.flashes) {
+    const col = sim.flashes.geometry.attributes.color;
+    for (let i = 0; i < col.count; i++) {
+      const v = col.getX(i) * 0.82;
+      col.setXYZ(i, v, v, v);
+    }
+    for (let k = 0; k < 4; k++) {
+      const i = Math.floor(Math.random() * col.count);
+      col.setXYZ(i, 1, 1, 0.95);
+    }
+    col.needsUpdate = true;
+  }
+
+  sim.flags.forEach((f, i) => {
+    f.rotation.z = Math.sin(sim.t * 1.6 + f.userData.phase) * 0.06;
+    f.rotation.y += Math.sin(sim.t * 0.8 + i) * 0.0006;
+  });
+}
+
+function updateScoreboard() {
+  const el = document.getElementById('sbScore');
+  const cl = document.getElementById('sbClock');
+  if (!el || !cl) return;
+  el.textContent = `${toAr(sim.score[0])} - ${toAr(sim.score[1])}`;
+  cl.textContent = `${toAr(Math.floor(sim.minute))}′`;
+}
+
 /* ============================================================
    التشغيل
    ============================================================ */
@@ -1237,6 +1748,7 @@ function frame(now) {
     camera.fov += (state.fovTarget - camera.fov) * Math.min(1, dt * 5);
     camera.updateProjectionMatrix();
   }
+  updateMatch(dt);
   cam.pos.lerp(cam.wPos, k);
   cam.tgt.lerp(cam.wTgt, k);
   camera.position.copy(cam.pos);
@@ -1247,6 +1759,9 @@ function frame(now) {
 }
 
 buildStadium();
+buildSurroundings();
+buildMatch();
+updateScoreboard();
 paintSeats();
 renderChrome();
 renderLabels();
