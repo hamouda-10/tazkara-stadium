@@ -43,12 +43,12 @@ const FEE = 20; // رسوم خدمة لكل تذكرة
 const G = { RX0: 84, RZ0: 61, RX_STEP: 1.05, RZ_STEP: 0.86, RISE: 0.82, UP_RX: 14, UP_RZ: 10.4, UP_Y: 10.6 };
 
 const STAND_DEFS = [
-  { id: 'w',   name: 'المقصورة الرئيسية', sub: 'المدرج الغربي · مسقوف', price: 1200, prefix: 'غ', gate: 'A', tier: 'lower', blocks: 8, a0: 136, a1: 224, color: '#f7d060' },
-  { id: 'e',   name: 'المدرج الشرقي',     sub: 'الدرجة الأولى · في الشمس', price: 700,  prefix: 'ش', gate: 'B', tier: 'lower', blocks: 8, a0: -44, a1: 44,  color: '#7fb2f7' },
-  { id: 's',   name: 'المدرج الجنوبي',    sub: 'الدرجة الثانية',        price: 450,  prefix: 'ج', gate: 'D', tier: 'lower', blocks: 8, a0: 48,  a1: 132, color: '#8de0b6' },
-  { id: 'n',   name: 'المدرج الشمالي',    sub: 'الدرجة الثانية',        price: 450,  prefix: 'ب', gate: 'C', tier: 'lower', blocks: 8, a0: 228, a1: 316, color: '#f2a3a3' },
-  { id: 'nu',  name: 'الدرجة الثالثة شمال', sub: 'الدور العلوي · شمال',   price: 175,  prefix: 'ع.ب', gate: 'E', tier: 'upper', blocks: 8, a0: 236, a1: 308, color: '#c9a8f2' },
-  { id: 'su',  name: 'الدرجة الثالثة جنوب', sub: 'الدور العلوي · جنوب',   price: 175,  prefix: 'ع.ج', gate: 'F', tier: 'upper', blocks: 8, a0: 52,  a1: 124, color: '#f2cf9a' }
+  { id: 'w',   code: 101, name: 'المقصورة الرئيسية', sub: 'المدرج الغربي · مسقوف', price: 1200, prefix: 'غ', gate: 'A', tier: 'lower', blocks: 8, a0: 136, a1: 224, color: '#f7d060' },
+  { id: 'e',   code: 102, name: 'المدرج الشرقي',     sub: 'الدرجة الأولى · في الشمس', price: 700,  prefix: 'ش', gate: 'B', tier: 'lower', blocks: 8, a0: -44, a1: 44,  color: '#7fb2f7' },
+  { id: 's',   code: 103, name: 'المدرج الجنوبي',    sub: 'الدرجة الثانية',        price: 450,  prefix: 'ج', gate: 'D', tier: 'lower', blocks: 8, a0: 48,  a1: 132, color: '#8de0b6' },
+  { id: 'n',   code: 104, name: 'المدرج الشمالي',    sub: 'الدرجة الثانية',        price: 450,  prefix: 'ب', gate: 'C', tier: 'lower', blocks: 8, a0: 228, a1: 316, color: '#f2a3a3' },
+  { id: 'nu',  code: 201, name: 'الدرجة الثالثة شمال', sub: 'الدور العلوي · شمال',   price: 175,  prefix: 'ع.ب', gate: 'E', tier: 'upper', blocks: 8, a0: 236, a1: 308, color: '#c9a8f2' },
+  { id: 'su',  code: 202, name: 'الدرجة الثالثة جنوب', sub: 'الدور العلوي · جنوب',   price: 175,  prefix: 'ع.ج', gate: 'F', tier: 'upper', blocks: 8, a0: 52,  a1: 124, color: '#f2cf9a' }
 ];
 
 const D2R = Math.PI / 180;
@@ -102,24 +102,21 @@ const selectedList = () => [...state.selected.values()];
 const totalPrice = () => selectedList().reduce((acc, it) => acc + it.stand.price + FEE, 0);
 
 /* ============================================================
-   الواجهة (اللوحة الجانبية)
+   الواجهة السينمائية: شريط علوي هادي وشريط سفلي فيه السعر والشراء
    ============================================================ */
 const ui = {
-  steps: $('#steps'),
-  title: $('#panelTitle'),
-  sub: $('#panelSub'),
-  back: $('#backBtn'),
-  body: $('#panelBody'),
-  foot: $('#panelFoot'),
-  count: $('#sumCount'),
-  total: $('#sumTotal'),
-  cta: $('#ctaBtn'),
-  hint: $('#hint'),
-  toast: $('#toast'),
   labels: $('#labels'),
-  hold: $('#hold'),
-  holdTime: $('#holdTime'),
-  seatTip: $('#seatTip')
+  toast: $('#toast'),
+  hint: $('#hint'),
+  seatTip: $('#seatTip'),
+  secNum: $('#secNum'),
+  secRow: $('#secRow'),
+  secName: $('#secName'),
+  viewLine: $('#viewLine'),
+  buy: $('#buyBtn'),
+  buyPrice: $('#buyPrice'),
+  pick: $('#pickBtn'),
+  grid: $('#gridBtn')
 };
 
 let toastTimer = 0;
@@ -130,114 +127,43 @@ function toast(msg) {
   toastTimer = setTimeout(() => ui.toast.classList.remove('show'), 2600);
 }
 
-function renderMatch() {
-  $('#comp').textContent = MATCH.comp;
-  $('#nameHome').textContent = MATCH.home.name;
-  $('#nameAway').textContent = MATCH.away.name;
-  $('#crestHome').textContent = MATCH.home.short;
-  $('#crestAway').textContent = MATCH.away.short;
-  $('#when').textContent = `${MATCH.date} · ${MATCH.time} · ${MATCH.venue}`;
+function currentSeat() {
+  if (!state.focusSeatId) return null;
+  const idx = seatIndexById.get(state.focusSeatId);
+  return idx == null ? null : seatList[idx];
 }
 
-function renderSteps() {
-  const order = ['stand', 'block', 'seat', 'pay'];
-  const at = order.indexOf(state.step === 'pay' ? 'pay' : state.step);
-  [...ui.steps.children].forEach((li, i) => {
-    li.classList.toggle('active', i === at);
-    li.classList.toggle('done', i < at);
-  });
-}
-
-function crumb() {
+function renderChrome() {
   const st = getStand(state.standId);
-  const bl = st && state.blockId ? getBlock(state.standId, state.blockId) : null;
-  const parts = [];
-  parts.push(st ? `<b>${st.name}</b>` : 'المدرج');
-  if (bl) parts.push(`<b>${bl.name}</b>`);
-  return `<div class="crumb">${parts.join(' <i>›</i> ')}</div>`;
+  const bl = state.blockId ? getBlock(state.standId, state.blockId) : null;
+  const seat = currentSeat();
+  const sel = selectedList();
+
+  ui.secNum.textContent = st ? String(st.code) : '—';
+  if (seat) ui.secRow.textContent = `صف ${toAr(seat.row)} · كرسي ${toAr(seat.num)}`;
+  else if (st && bl) ui.secRow.textContent = 'اختار كرسي';
+  else if (st) ui.secRow.textContent = 'اختار بلوك';
+  else ui.secRow.textContent = 'اختار مدرجك';
+
+  ui.secName.textContent = st ? (bl ? `${st.name} · بلوك ${bl.name}` : st.name) : 'استاد القاهرة الدولي';
+  ui.viewLine.textContent = seat
+    ? `منظر من الصف ${toAr(seat.row)}، كرسي ${toAr(seat.num)}`
+    : 'اضغط على كرسي تشوف المنظر منه';
+
+  ui.buy.disabled = sel.length === 0;
+  ui.buyPrice.textContent = sel.length ? money(totalPrice()) : '—';
+  ui.pick.hidden = state.step === 'stand' && state.viewMode === 'map';
+  ui.grid.hidden = !(bl && state.viewMode === 'map');
+  ui.hint.hidden = state.viewMode === 'seat' || state.step !== 'stand';
 }
 
-function renderFoot() {
-  const list = selectedList();
-  const show = list.length > 0;
-  ui.foot.hidden = !show;
-  if (!show) return;
-  ui.count.textContent = `${num(list.length)} من ${num(MAX_SEATS)}`;
-  ui.total.textContent = money(totalPrice());
-  ui.cta.disabled = false;
-  ui.cta.textContent = 'اشتري التذكرة';
-}
-
-function renderStands() {
-  ui.title.textContent = 'اختار المدرج';
-  ui.sub.textContent = 'أسعار المدرجات للفرد الواحد، وتقدر تحجز لحد ٤ كراسي في الحجز الواحد.';
-  ui.back.hidden = true;
-  const wrap = el('div', 'stands');
-  STANDS.forEach((st) => {
-    const b = el('button', 'stand');
-    b.type = 'button';
-    b.dataset.stand = st.id;
-    if (state.standId === st.id) b.classList.add('on');
-    b.innerHTML = `
-      <span class="nm"><i class="dot" style="background:${st.color}"></i>${st.name}</span>
-      <span class="sub">${st.sub} · متاح ${num(st.total)} كرسي</span>
-      <span class="pr"><b>${num(st.price)}</b><span>جنيه / كرسي</span></span>`;
-    b.addEventListener('click', () => selectStand(st.id));
-    b.addEventListener('mouseenter', () => setHotStand(st.id));
-    b.addEventListener('mouseleave', () => setHotStand(null));
-    wrap.appendChild(b);
-  });
-  ui.body.replaceChildren(wrap);
-}
-
-function renderBlocks() {
-  const st = getStand(state.standId);
-  if (!st) return renderStands();
-  ui.title.textContent = st.name;
-  ui.sub.textContent = `اختار البلوك · ${num(st.price)} جنيه للكرسي · بوابة ${st.gate}`;
-  ui.back.hidden = false;
-  const wrap = el('div');
-  wrap.innerHTML = crumb();
-  const grid = el('div', 'blocks');
-  st.blocks.forEach((bl) => {
-    const b = el('button', 'block');
-    b.type = 'button';
-    b.dataset.block = bl.id;
-    if (state.blockId === bl.id) b.classList.add('on');
-    if (bl.avail === 0) b.classList.add('full');
-    b.innerHTML = `<b>${bl.name}</b><span>${num(bl.avail)} متاح</span>`;
-    b.disabled = bl.avail === 0;
-    b.addEventListener('click', () => selectBlock(bl.id));
-    b.addEventListener('mouseenter', () => setHotBlock(bl.id));
-    b.addEventListener('mouseleave', () => setHotBlock(null));
-    grid.appendChild(b);
-  });
-  wrap.appendChild(grid);
-
-  const priceTable = el('div', 'prices');
-  priceTable.innerHTML = '<h3>أسعار المدرجات</h3>';
-  STANDS.forEach((s2) => {
-    const row = el('div', 'prow' + (s2.id === st.id ? ' on' : ''));
-    row.innerHTML = `<span class="pn"><i class="dot" style="background:${s2.color}"></i>${s2.name}</span>
-      <span class="pp">${num(s2.price)} <small>جنيه</small></span>`;
-    row.addEventListener('click', () => selectStand(s2.id));
-    priceTable.appendChild(row);
-  });
-  wrap.appendChild(priceTable);
-  wrap.appendChild(el('p', 'note', 'الأسعار شاملة ضريبة القيمة المضافة، ورسوم الخدمة <b>٢٠ جنيه</b> لكل تذكرة · البوابة مكتوبة على التذكرة.'));
-  ui.body.replaceChildren(wrap);
-}
-
-function renderSeats() {
+/* شبكة الكراسي في شيت سفلي (اختيار دقيق للموبايل) */
+function renderSeatSheet() {
   const st = getStand(state.standId);
   const bl = getBlock(state.standId, state.blockId);
-  if (!st || !bl) return renderBlocks();
-  ui.title.textContent = `${st.name} · ${bl.name}`;
-  ui.sub.textContent = 'اضغط على الكرسي في الخريطة أو على الشبكة تحت · الحد الأقصى ٤ كراسي';
-  ui.back.hidden = false;
-
-  const wrap = el('div');
-  wrap.innerHTML = crumb();
+  const body = $('#bsBody');
+  if (!st || !bl) { body.replaceChildren(); return; }
+  $('#bsTitle').textContent = `${st.name} · بلوك ${bl.name}`;
 
   const mapWrap = el('div', 'seatmap-wrap');
   const map = el('div', 'seatmap');
@@ -257,9 +183,7 @@ function renderSeats() {
         b.setAttribute('aria-label', `صف ${toAr(r)} كرسي ${toAr(s)}، محجوز`);
       } else {
         b.setAttribute('aria-label', `صف ${toAr(r)} كرسي ${toAr(s)}، ${num(st.price)} جنيه`);
-        b.addEventListener('click', () => { toggleSeat(seat); if (state.selected.has(seat.id)) enterSeatView(seat); });
-        b.addEventListener('mouseenter', () => hoverSeat(seat.id));
-        b.addEventListener('mouseleave', () => hoverSeat(null));
+        b.addEventListener('click', () => { toggleSeat(seat); renderSeatSheet(); });
       }
       if (state.selected.has(seat.id)) b.classList.add('sel');
       row.appendChild(b);
@@ -267,47 +191,15 @@ function renderSeats() {
     map.appendChild(row);
   }
   mapWrap.appendChild(map);
-  wrap.appendChild(mapWrap);
 
   const legend = el('div', 'seat-legend');
   legend.innerHTML = `
     <span><i style="background:#1b1b26;border:1px solid #2b2b3d"></i>متاح</span>
     <span><i style="background:#f7d060"></i>مختار</span>
     <span><i style="background:#141420;border:1px solid #1d1d29"></i>محجوز</span>`;
-  wrap.appendChild(legend);
 
-  const facts = el('div', 'facts');
-  facts.innerHTML = `
-    <div class="fact"><span>البوابة</span><b>${st.gate}</b></div>
-    <div class="fact"><span>الصفوف</span><b>${num(ROWS)}</b></div>
-    <div class="fact"><span>متاح في البلوك</span><b>${num(bl.avail)}</b></div>
-    <div class="fact"><span>سعر الكرسي</span><b>${num(st.price)}</b></div>`;
-  wrap.appendChild(facts);
-
-  const list = selectedList();
-  if (list.length) {
-    const chips = el('div', 'chips');
-    list.forEach((it) => {
-      const c = el('span', 'chip', `ص${toAr(it.seat.row)} · ك${toAr(it.seat.num)}`);
-      const x = el('button', '', '×');
-      x.type = 'button';
-      x.setAttribute('aria-label', 'إلغاء الكرسي');
-      x.addEventListener('click', () => toggleSeat(it.seat));
-      c.appendChild(x);
-      chips.appendChild(c);
-    });
-    wrap.appendChild(chips);
-  }
-  wrap.appendChild(el('p', 'note', 'الكرسي المختار بيتلون بالذهبي في الخريطة. الحجز الواحد من بلوك واحد، وتقدر تشيل أي كرسي من الشرائح فوق.'));
-  ui.body.replaceChildren(wrap);
-}
-
-function renderPanel() {
-  renderSteps();
-  if (state.step === 'stand') renderStands();
-  else if (state.step === 'block') renderBlocks();
-  else renderSeats();
-  renderFoot();
+  body.replaceChildren(mapWrap, legend,
+    el('p', 'note', `سعر الكرسي ${num(st.price)} جنيه + ${num(FEE)} جنيه رسوم خدمة · الحد الأقصى ${num(MAX_SEATS)} كراسي · بوابة ${st.gate}`));
 }
 
 /* ============================================================
@@ -488,7 +380,7 @@ function buildStadium() {
   /* الملعب */
   const pitch = new THREE.Mesh(
     new THREE.PlaneGeometry(105, 68).rotateX(-Math.PI / 2),
-    new THREE.MeshStandardMaterial({ map: pitchTexture(), roughness: .92, metalness: 0 })
+    new THREE.MeshStandardMaterial({ map: pitchTexture(), color: 0xcfcfcf, roughness: .95, metalness: 0 })
   );
   pitch.position.y = 0.06;
   scene.add(pitch);
@@ -650,10 +542,10 @@ const VIEW = {
   overview() {
     const aspect = camera.aspect || 1.2;
     const fov = (camera.fov * Math.PI) / 180;
-    const dV = 232 / (2 * Math.tan(fov / 2));
-    const dH = 248 / (2 * Math.tan(fov / 2) * aspect);
-    const d = Math.max(dV, dH) * 1.02;
-    const el = 33 * Math.PI / 180;
+    const dV = 150 / (2 * Math.tan(fov / 2));
+    const dH = 184 / (2 * Math.tan(fov / 2) * aspect);
+    const d = Math.max(dV, dH);
+    const el = 26 * Math.PI / 180;
     return { pos: new THREE.Vector3(0, Math.sin(el) * d, Math.cos(el) * d), tgt: new THREE.Vector3(0, 2, 0) };
   },
   stand(stand) {
@@ -704,7 +596,7 @@ function enterSeatView(seat) {
   document.body.classList.add('seatmode');
   const v = seatCamera(seat);
   setView(v);
-  renderSeatHud(seat);
+  renderChrome();
   renderLabels();
   ui.hint.hidden = true;
   ui.seatTip.hidden = true;
@@ -715,7 +607,6 @@ function exitSeatView() {
   state.focusSeatId = null;
   state.fovTarget = 42;
   document.body.classList.remove('seatmode');
-  $('#seatHud').hidden = true;
   ui.hint.hidden = false;
   const stand = getStand(state.standId);
   const bl = state.blockId ? getBlock(state.standId, state.blockId) : null;
@@ -724,17 +615,6 @@ function exitSeatView() {
   else setView(VIEW.overview());
   renderLabels();
 }
-function renderSeatHud(seat) {
-  const st = getStand(seat.standId);
-  const bl = getBlock(seat.standId, seat.blockId);
-  $('#svStand').textContent = `${st.name} · ${bl.name} · بوابة ${st.gate}`;
-  $('#svSeat').textContent = `صف ${toAr(seat.row)} · كرسي ${toAr(seat.num)}`;
-  $('#svPrice').textContent = money(st.price + FEE);
-  const hud = $('#seatHud');
-  hud.hidden = false;
-  hud.dataset.seat = seat.id;
-}
-
 function setView(v, instant) {
   cam.wPos.copy(v.pos);
   cam.wTgt.copy(v.tgt);
@@ -857,21 +737,19 @@ let holdTimer = 0;
 
 function startHold() {
   state.holdEnds = Date.now() + HOLD_MS;
-  ui.hold.hidden = false;
   clearInterval(holdTimer);
   holdTimer = setInterval(tickHold, 1000);
   tickHold();
 }
 function stopHold() {
   state.holdEnds = 0;
-  ui.hold.hidden = true;
   clearInterval(holdTimer);
 }
 function updateHoldLabel() {
   if (!state.holdEnds) return;
   const left = Math.max(0, state.holdEnds - Date.now());
   const m = Math.floor(left / 60000), s = Math.floor((left % 60000) / 1000);
-  ui.holdTime.textContent = `${toAr(String(m).padStart(2, '0'))}:${toAr(String(s).padStart(2, '0'))}`;
+  void m; void s;
 }
 function tickHold() {
   if (!state.holdEnds) return;
@@ -879,7 +757,7 @@ function tickHold() {
   if (Date.now() >= state.holdEnds) {
     stopHold();
     state.selected.clear();
-    if (state.step === 'seat') renderPanel(); else renderPanel();
+    renderChrome(); renderSeatSheet();
     paintSeats();
     toast('انتهت مدة حجز الكراسي، اختار تاني');
   }
@@ -893,7 +771,7 @@ function selectStand(id) {
   state.blockId = null;
   state.step = 'block';
   setView(VIEW.stand(stand));
-  renderPanel();
+  renderChrome();
   renderLabels();
   paintSeats();
   ui.hint.textContent = 'اضغط على البلوك اللي عايزه';
@@ -907,7 +785,7 @@ function selectBlock(id) {
   state.blockId = id;
   state.step = 'seat';
   setView(VIEW.block(stand, bl));
-  renderPanel();
+  renderChrome();
   renderLabels();
   paintSeats();
   ui.hint.textContent = 'اضغط على الكرسي في الخريطة · اختار لحد ٤ كراسي';
@@ -926,30 +804,9 @@ function goBack() {
     setView(VIEW.overview());
     ui.hint.textContent = 'اسحب لتدوير الاستاد · اضغط على المدرج اللي عايزه';
   }
-  renderPanel();
+  renderChrome();
   renderLabels();
   paintSeats();
-}
-
-function updateChips() {
-  let box = $('.chips', ui.body);
-  const list = selectedList();
-  if (!list.length) { if (box) box.remove(); return; }
-  if (!box) {
-    box = el('div', 'chips');
-    const note = ui.body.querySelector('.note');
-    if (note && note.parentElement) note.parentElement.insertBefore(box, note);
-    else ui.body.appendChild(box);
-  }
-  box.replaceChildren(...list.map((it) => {
-    const c = el('span', 'chip', `ص${toAr(it.seat.row)} · ك${toAr(it.seat.num)}`);
-    const x = el('button', '', '×');
-    x.type = 'button';
-    x.setAttribute('aria-label', 'إلغاء الكرسي');
-    x.addEventListener('click', () => toggleSeat(it.seat));
-    c.appendChild(x);
-    return c;
-  }));
 }
 
 function toggleSeat(seat) {
@@ -976,11 +833,11 @@ function toggleSeat(seat) {
   state.focusSeatId = state.selected.has(seat.id) ? seat.id : state.focusSeatId;
   if (state.selected.size && !state.holdEnds) startHold();
   if (!state.selected.size) stopHold();
-  const btn = ui.body.querySelector(`[data-seat="${seat.id}"]`);
+  const btn = $('#bsBody').querySelector(`[data-seat="${seat.id}"]`);
   if (btn) btn.classList.toggle('sel', state.selected.has(seat.id));
-  updateChips();
-  renderFoot();
   paintSeats();
+  renderChrome();
+  if (!$('#seatSheet').hidden) renderSeatSheet();
 }
 
 function resetAll() {
@@ -988,7 +845,6 @@ function resetAll() {
   state.focusSeatId = null;
   state.fovTarget = 42;
   document.body.classList.remove('seatmode');
-  $('#seatHud').hidden = true;
   ui.hint.hidden = false;
   state.step = 'stand';
   state.standId = null;
@@ -1000,7 +856,7 @@ function resetAll() {
   closeModal('ticketModal');
   setView(VIEW.overview());
   ui.hint.textContent = 'اسحب لتدوير الاستاد · اضغط على المدرج اللي عايزه';
-  renderPanel();
+  renderChrome();
   renderLabels();
   paintSeats();
 }
@@ -1119,11 +975,12 @@ $('#resetView').addEventListener('click', () => {
   else if (state.step === 'block') setView(VIEW.stand(getStand(state.standId)));
   else setView(VIEW.overview());
 });
-$('#backBtn').addEventListener('click', goBack);
-$('#resetBtn').addEventListener('click', resetAll);
-ui.cta.addEventListener('click', openCheckout);
-$('#svBuy').addEventListener('click', () => openCheckout());
-$('#svChange').addEventListener('click', () => { exitSeatView(); });
+$('#resetView').addEventListener('dblclick', () => setView(VIEW.overview()));
+ui.buy.addEventListener('click', () => openCheckout());
+ui.pick.addEventListener('click', () => {
+  if (state.viewMode === 'seat') { exitSeatView(); } else { resetAll(); }
+});
+ui.grid.addEventListener('click', () => { renderSeatSheet(); openModal('seatSheet'); });
 window.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && state.viewMode === 'seat') { exitSeatView(); }
 });
@@ -1141,14 +998,14 @@ document.querySelectorAll('[data-close]').forEach((b) => {
   b.addEventListener('click', () => {
     const m = b.closest('.modal');
     closeAnyModal(m ? m.id : 'checkoutModal');
-    if (m && m.id === 'checkoutModal') { state.step = state.blockId ? 'seat' : 'stand'; renderSteps(); }
+    if (m && m.id === 'checkoutModal') { state.step = state.blockId ? 'seat' : 'stand'; renderChrome(); }
   });
 });
 document.querySelectorAll('.modal').forEach((m) => {
   m.addEventListener('click', (e) => {
     if (e.target !== m) return;
     closeAnyModal(m.id);
-    if (m.id === 'checkoutModal') { state.step = state.blockId ? 'seat' : 'stand'; renderSteps(); }
+    if (m.id === 'checkoutModal') { state.step = state.blockId ? 'seat' : 'stand'; renderChrome(); }
   });
 });
 document.addEventListener('keydown', (e) => {
@@ -1159,7 +1016,7 @@ document.addEventListener('keydown', (e) => {
   if (co && !co.hidden) {
     closeModal('checkoutModal');
     state.step = state.blockId ? 'seat' : 'stand';
-    renderSteps();
+    renderChrome();
   }
 });
 
@@ -1184,7 +1041,7 @@ function openCheckout() {
   const fees = FEE * list.length;
   const total = subtotal + fees;
   state.step = 'pay';
-  renderSteps();
+  renderChrome();
 
   $('#coBody').innerHTML = `
     <div class="co-grid">
@@ -1391,8 +1248,7 @@ function frame(now) {
 
 buildStadium();
 paintSeats();
-renderMatch();
-renderPanel();
+renderChrome();
 renderLabels();
 onResize();
 setView(VIEW.overview(), true);
@@ -1400,4 +1256,4 @@ requestAnimationFrame(frame);
 setTimeout(() => $('#loading').classList.add('hide'), 380);
 
 /* hook للتشخيص (مش بيأثر على الاستخدام) */
-window.__tazkara = { THREE, scene, camera, cam, VIEW, setView, state, renderer, paintSeats, renderPanel, renderLabels, STANDS, seatList };
+window.__tazkara = { THREE, scene, camera, cam, VIEW, setView, state, renderer, paintSeats, renderChrome, renderLabels, STANDS, seatList, enterSeatView, selectStand, selectBlock, toggleSeat, renderSeatSheet };
