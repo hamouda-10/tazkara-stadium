@@ -538,8 +538,15 @@ function buildStadium() {
     const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 1.1, 54, 8), mastMat);
     mast.position.set(px, 27, pz);
     scene.add(mast);
-    const head = new THREE.Mesh(new THREE.BoxGeometry(13, 4.6, 1.2), lampMat);
+    const housing = new THREE.Mesh(new THREE.BoxGeometry(9.6, 3.4, 1.5),
+      new THREE.MeshStandardMaterial({ color: 0x1a1c26, roughness: .6, metalness: .5 }));
+    housing.position.set(px, 54, pz);
+    housing.lookAt(0, 4, 0);
+    scene.add(housing);
+    const head = new THREE.Mesh(new THREE.BoxGeometry(9.0, 2.8, 0.4), lampMat);
     head.position.set(px, 54, pz);
+    head.lookAt(0, 4, 0);
+    head.translateZ(0.85);
     head.lookAt(0, 4, 0);
     scene.add(head);
     const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: .85 }));
@@ -1319,7 +1326,7 @@ function skyTexture() {
   grad.addColorStop(0.44, '#7c5a6e');
   grad.addColorStop(0.475, '#c96f5c');
   grad.addColorStop(0.50, '#f28a53');
-  grad.addColorStop(0.515, '#ffbe8a');
+  grad.addColorStop(0.515, '#f0a273');
   grad.addColorStop(0.55, '#c9705c');
   grad.addColorStop(0.60, '#3a2630');
   grad.addColorStop(1.00, '#140f16');
@@ -1347,7 +1354,7 @@ function skyTexture() {
   layer(H * 0.47, H * 0.50, '#fff0d0', .30, 18, 30, 120, 3);
   /* وهج الشمس */
   const sun = g.createRadialGradient(W * 0.34, H * 0.495, 4, W * 0.34, H * 0.495, H * 0.26);
-  sun.addColorStop(0, 'rgba(255,214,150,.85)');
+  sun.addColorStop(0, 'rgba(255,196,132,.6)');
   sun.addColorStop(.4, 'rgba(255,150,90,.30)');
   sun.addColorStop(1, 'rgba(255,120,80,0)');
   g.fillStyle = sun; g.fillRect(0, 0, W, H);
@@ -1378,13 +1385,13 @@ function cityGroundTexture() {
     g.beginPath(); g.moveTo(px(a), px(b)); g.lineTo(px(cc), px(d)); g.stroke();
     g.globalAlpha = 1;
   };
-  for (let i = -5; i <= 5; i++) {
+  for (let i = -8; i <= 8; i++) {
     if (Math.abs(i) < 1) continue;
-    const off = i * 120;
-    roadLine(off, -700, off, 700, S * 0.004, '#2a2f42', .9);
-    roadLine(-700, off, 700, off, S * 0.004, '#2a2f42', .9);
-    roadLine(off, -700, off, 700, 2, 'rgba(255,206,140,.55)', .9);
-    roadLine(-700, off, 700, off, 2, 'rgba(255,206,140,.55)', .9);
+    const off = i * 88;
+    roadLine(off, -700, off, 700, S * 0.0045, '#2d3346', 1);
+    roadLine(-700, off, 700, off, S * 0.0045, '#2d3346', 1);
+    roadLine(off, -700, off, 700, 2.6, 'rgba(255,206,140,.8)', 1);
+    roadLine(-700, off, 700, off, 2.6, 'rgba(255,206,140,.8)', 1);
   }
   /* الطريق الدائري حول الاستاد */
   const ringRoad = (r1, r2, w, col, alpha) => {
@@ -1392,10 +1399,11 @@ function cityGroundTexture() {
     g.beginPath(); g.ellipse(S / 2, S / 2, px(r1), px(r2), 0, 0, Math.PI * 2); g.stroke();
     g.globalAlpha = 1;
   };
-  ringRoad(172, 152, S * 0.022, '#22283a', 1);
-  ringRoad(172, 152, 2.4, 'rgba(255,214,150,.7)', 1);
-  ringRoad(196, 174, S * 0.014, '#1e2433', 1);
-  ringRoad(196, 174, 1.8, 'rgba(255,196,130,.5)', 1);
+  ringRoad(172, 152, S * 0.026, '#2b3244', 1);
+  ringRoad(172, 152, 3.6, 'rgba(255,222,165,.92)', 1);
+  ringRoad(160, 140, 2.2, 'rgba(255,206,140,.55)', 1);
+  ringRoad(196, 174, S * 0.016, '#242b3a', 1);
+  ringRoad(196, 174, 2.4, 'rgba(255,196,130,.7)', 1);
   /* طريق سريع عريض + منحدرات تبادل */
   g.save();
   g.strokeStyle = '#242b3d'; g.lineWidth = S * 0.026;
@@ -1450,13 +1458,13 @@ function cityGroundTexture() {
 
 function windowsTexture() {
   const c = document.createElement('canvas');
-  c.width = 64; c.height = 128;
+  c.width = 128; c.height = 256;
   const g = c.getContext('2d');
-  g.fillStyle = '#000'; g.fillRect(0, 0, 64, 128);
-  for (let y = 4; y < 124; y += 8) {
-    for (let x = 4; x < 60; x += 8) {
-      if (Math.random() < 0.42) {
-        g.fillStyle = Math.random() < 0.75 ? 'rgba(255,224,170,.95)' : 'rgba(150,190,255,.8)';
+  g.fillStyle = '#000'; g.fillRect(0, 0, 128, 256);
+  for (let y = 3; y < 252; y += 7) {
+    for (let x = 3; x < 124; x += 7) {
+      if (Math.random() < 0.55) {
+        g.fillStyle = Math.random() < 0.78 ? 'rgba(255,228,180,.95)' : 'rgba(160,196,255,.85)';
         g.fillRect(x, y, 4, 4);
       }
     }
@@ -1562,7 +1570,10 @@ function buildSurroundings() {
     dummy.scale.set(w, h, d);
     dummy.updateMatrix();
     buildings.setMatrixAt(i, dummy.matrix);
+    const haze = 1 - Math.min(0.55, Math.max(0, (r - 440) / 620));
+    buildings.setColorAt(i, new THREE.Color().setRGB(haze, haze * 0.97, haze * 0.99));
   }
+  if (buildings.instanceColor) buildings.instanceColor.needsUpdate = true;
   scene.add(buildings);
 
   /* شجر */
@@ -1738,20 +1749,27 @@ function bannerTexture(text, bg, fg) {
 
 function buildFlags() {
   const mats = [
-    new THREE.MeshStandardMaterial({ map: bannerTexture('الأهلي', '#c31f2b', '#ffffff'), side: THREE.DoubleSide, roughness: .9 }),
-    new THREE.MeshStandardMaterial({ map: bannerTexture('الزمالك', '#f2f2f6', '#c31f2b'), side: THREE.DoubleSide, roughness: .9 })
+    new THREE.MeshBasicMaterial({ map: bannerTexture('الأهلي', '#c31f2b', '#ffffff'), side: THREE.DoubleSide, toneMapped: false }),
+    new THREE.MeshBasicMaterial({ map: bannerTexture('الزمالك', '#f2f2f6', '#c31f2b'), side: THREE.DoubleSide, toneMapped: false })
   ];
+  const frameMat2 = new THREE.MeshStandardMaterial({ color: 0x0d0f15, roughness: .8, metalness: .2 });
+  const frameGeo = new THREE.BoxGeometry(7.6, 4.0, 0.35);
   const geo = new THREE.PlaneGeometry(7, 3.4);
   const spots = [[136, 0], [224, 0], [48, 1], [132, 1], [228, 1], [316, 0]];
   spots.forEach(([deg, m], i) => {
     const a = deg * D2R;
     const rx = G.RX0 + 6.5, rz = G.RZ0 + 5;
+    const grp = new THREE.Group();
+    const frame = new THREE.Mesh(frameGeo, frameMat2);
+    grp.add(frame);
     const mesh = new THREE.Mesh(geo, mats[m]);
-    mesh.position.set(Math.cos(a) * rx, 7.4, Math.sin(a) * rz);
-    mesh.lookAt(0, 7.4, 0);
-    mesh.userData.phase = i * 1.3;
-    scene.add(mesh);
-    sim.flags.push(mesh);
+    mesh.position.z = 0.2;
+    grp.add(mesh);
+    grp.position.set(Math.cos(a) * rx, 7.4, Math.sin(a) * rz);
+    grp.lookAt(0, 7.4, 0);
+    grp.userData.phase = i * 1.3;
+    scene.add(grp);
+    sim.flags.push(grp);
   });
 }
 
@@ -2000,7 +2018,7 @@ function buildCityLife() {
   scene.add(lamps);
 
   /* عربيات ماشية على الطريق الدائري */
-  const nT = small ? 90 : 170;
+  const nT = small ? 130 : 240;
   const pos = new Float32Array(nT * 3);
   const col = new Float32Array(nT * 3);
   const data = [];
@@ -2021,7 +2039,7 @@ function buildCityLife() {
   tGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   tGeo.setAttribute('color', new THREE.BufferAttribute(col, 3));
   const traffic = new THREE.Points(tGeo, new THREE.PointsMaterial({
-    map: dot, size: 7.5, sizeAttenuation: true, transparent: true, vertexColors: true,
+    map: dot, size: 9, sizeAttenuation: true, transparent: true, vertexColors: true,
     depthWrite: false, blending: THREE.AdditiveBlending, opacity: .95
   }));
   scene.add(traffic);
