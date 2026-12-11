@@ -40,20 +40,41 @@ const SEATS_PER_ROW = 12;
 const MAX_SEATS = 4;
 const FEE = 20; // رسوم خدمة لكل تذكرة
 
-const G = { RX0: 84, RZ0: 61, RX_STEP: 1.05, RZ_STEP: 0.86, RISE: 0.82, UP_RX: 14, UP_RZ: 10.4, UP_Y: 10.6 };
+const G = { RX0: 84, RZ0: 61, RX_STEP: 1.05, RZ_STEP: 0.86, RISE: 0.82 };
+
+/* ثلاثة أدوار متراكبة + صناديق ضيافة بين الأرضي والثاني */
+const DECKS = {
+  lower: { rx: 0,   rz: 0,   y: 0.9,  rows: 9, spc: 12, label: 'الدور الأرضي' },
+  vip:   { rx: 8.6, rz: 7.0, y: 8.9,  rows: 4, spc: 10, label: 'صناديق الضيافة' },
+  mid:   { rx: 13.6,rz: 11.0,y: 11.4, rows: 9, spc: 12, label: 'الدور الثاني' },
+  upper: { rx: 28.0,rz: 22.8,y: 22.6, rows: 9, spc: 12, label: 'الدور الثالث' }
+};
 
 const STAND_DEFS = [
-  { id: 'w',   code: 101, name: 'المقصورة الرئيسية', sub: 'المدرج الغربي · مسقوف', price: 1200, prefix: 'غ', gate: 'A', tier: 'lower', blocks: 8, a0: 136, a1: 224, color: '#f7d060' },
-  { id: 'e',   code: 102, name: 'المدرج الشرقي',     sub: 'الدرجة الأولى · في الشمس', price: 700,  prefix: 'ش', gate: 'B', tier: 'lower', blocks: 8, a0: -44, a1: 44,  color: '#7fb2f7' },
-  { id: 's',   code: 103, name: 'المدرج الجنوبي',    sub: 'الدرجة الثانية',        price: 450,  prefix: 'ج', gate: 'D', tier: 'lower', blocks: 8, a0: 48,  a1: 132, color: '#8de0b6' },
-  { id: 'n',   code: 104, name: 'المدرج الشمالي',    sub: 'الدرجة الثانية',        price: 450,  prefix: 'ب', gate: 'C', tier: 'lower', blocks: 8, a0: 228, a1: 316, color: '#f2a3a3' },
-  { id: 'nu',  code: 201, name: 'الدرجة الثالثة شمال', sub: 'الدور العلوي · شمال',   price: 175,  prefix: 'ع.ب', gate: 'E', tier: 'upper', blocks: 8, a0: 236, a1: 308, color: '#c9a8f2' },
-  { id: 'su',  code: 202, name: 'الدرجة الثالثة جنوب', sub: 'الدور العلوي · جنوب',   price: 175,  prefix: 'ع.ج', gate: 'F', tier: 'upper', blocks: 8, a0: 52,  a1: 124, color: '#f2cf9a' }
+  /* الدور الأرضي */
+  { id: 'w',   code: 101, name: 'المقصورة الرئيسية', sub: 'الدور الأرضي · مسقوف', price: 1200, prefix: 'غ', gate: 'A', tier: 'lower', blocks: 8, a0: 136, a1: 224, color: '#f7d060' },
+  { id: 'e',   code: 102, name: 'المدرج الشرقي',     sub: 'الدور الأرضي · في الشمس', price: 700, prefix: 'ش', gate: 'B', tier: 'lower', blocks: 8, a0: -44, a1: 44,  color: '#7fb2f7' },
+  { id: 's',   code: 103, name: 'المدرج الجنوبي',    sub: 'الدور الأرضي',           price: 450, prefix: 'ج', gate: 'D', tier: 'lower', blocks: 8, a0: 48,  a1: 132, color: '#8de0b6' },
+  { id: 'n',   code: 104, name: 'المدرج الشمالي',    sub: 'الدور الأرضي',           price: 450, prefix: 'ب', gate: 'C', tier: 'lower', blocks: 8, a0: 228, a1: 316, color: '#f2a3a3' },
+  /* صناديق الضيافة */
+  { id: 'vip', code: 301, name: 'صناديق الضيافة',    sub: 'بين الأرضي والثاني · خلف زجاج', price: 3500, prefix: 'ض', gate: 'V', tier: 'vip', blocks: 6, a0: 143, a1: 217, color: '#ffd88a' },
+  /* الدور الثاني */
+  { id: 'w2',  code: 111, name: 'المدرج الغربي',     sub: 'الدور الثاني · مسقوف',   price: 900, prefix: 'غ٢', gate: 'A', tier: 'mid', blocks: 8, a0: 136, a1: 224, color: '#e7c06a' },
+  { id: 'e2',  code: 112, name: 'المدرج الشرقي',     sub: 'الدور الثاني',           price: 550, prefix: 'ش٢', gate: 'B', tier: 'mid', blocks: 8, a0: -44, a1: 44,  color: '#6f9fe0' },
+  { id: 's2',  code: 113, name: 'المدرج الجنوبي',    sub: 'الدور الثاني',           price: 350, prefix: 'ج٢', gate: 'D', tier: 'mid', blocks: 8, a0: 48,  a1: 132, color: '#79c9a2' },
+  { id: 'n2',  code: 114, name: 'المدرج الشمالي',    sub: 'الدور الثاني',           price: 350, prefix: 'ب٢', gate: 'C', tier: 'mid', blocks: 8, a0: 228, a1: 316, color: '#dd9090' },
+  /* الدور الثالث */
+  { id: 'w3',  code: 121, name: 'الدرجة الثالثة غرب', sub: 'الدور الثالث · أعلى المدرج', price: 400, prefix: 'ع.غ', gate: 'A', tier: 'upper', blocks: 8, a0: 136, a1: 224, color: '#c9a8f2' },
+  { id: 'e3',  code: 122, name: 'الدرجة الثالثة شرق', sub: 'الدور الثالث',           price: 300, prefix: 'ع.ش', gate: 'B', tier: 'upper', blocks: 8, a0: -44, a1: 44,  color: '#a8c4f2' },
+  { id: 's3',  code: 123, name: 'الدرجة الثالثة جنوب', sub: 'الدور الثالث',          price: 175, prefix: 'ع.ج', gate: 'F', tier: 'upper', blocks: 8, a0: 52,  a1: 128, color: '#f2cf9a' },
+  { id: 'n3',  code: 124, name: 'الدرجة الثالثة شمال', sub: 'الدور الثالث',          price: 175, prefix: 'ع.ب', gate: 'E', tier: 'upper', blocks: 8, a0: 232, a1: 308, color: '#e9b0c8' }
 ];
 
 const D2R = Math.PI / 180;
 
 const STANDS = STAND_DEFS.map((def) => {
+  const deck = DECKS[def.tier] || DECKS.lower;
+  const rows = deck.rows, spc = deck.spc;
   const span = (def.a1 - def.a0) * D2R;
   const gap = 0.028;
   const bw = (span - gap * (def.blocks - 1)) / def.blocks;
@@ -63,8 +84,8 @@ const STANDS = STAND_DEFS.map((def) => {
     const a1 = a0 + bw;
     const seats = [];
     let avail = 0;
-    for (let r = 1; r <= ROWS; r++) {
-      for (let s = 1; s <= SEATS_PER_ROW; s++) {
+    for (let r = 1; r <= rows; r++) {
+      for (let s = 1; s <= spc; s++) {
         const id = `${def.id}-${b + 1}-${r}-${s}`;
         const sold = hash(id) < 0.22;
         if (!sold) avail++;
@@ -73,7 +94,7 @@ const STANDS = STAND_DEFS.map((def) => {
     }
     blocks.push({ id: `${def.id}-${b + 1}`, idx: b, name: `${def.prefix}${toAr(b + 1)}`, a0, a1, seats, avail });
   }
-  return { ...def, a0: def.a0 * D2R, a1: def.a1 * D2R, blocks, total: blocks.reduce((acc, bl) => acc + bl.avail, 0) };
+  return { ...def, rows, spc, deck, a0: def.a0 * D2R, a1: def.a1 * D2R, blocks, total: blocks.reduce((acc, bl) => acc + bl.avail, 0) };
 });
 
 const STAND_BY_ID = Object.fromEntries(STANDS.map((s) => [s.id, s]));
@@ -146,8 +167,11 @@ function renderChrome() {
   else ui.secRow.textContent = 'اختار مدرجك';
 
   ui.secName.textContent = st ? (bl ? `${st.name} · بلوك ${bl.name}` : st.name) : 'استاد القاهرة الدولي';
+  const isVip = st && st.tier === 'vip';
   ui.viewLine.textContent = seat
-    ? `منظر من الصف ${toAr(seat.row)}، كرسي ${toAr(seat.num)}`
+    ? (isVip
+      ? `منظر من الصندوق خلف الزجاج · بوفيه وشاشة ومدخل خاص وجرسون`
+      : `منظر من الصف ${toAr(seat.row)}، كرسي ${toAr(seat.num)}`)
     : 'اضغط على كرسي تشوف المنظر منه';
 
   ui.buy.disabled = sel.length === 0;
@@ -168,10 +192,10 @@ function renderSeatSheet() {
   const mapWrap = el('div', 'seatmap-wrap');
   const map = el('div', 'seatmap');
   map.appendChild(el('div', 'screen-bar', 'ناحية الملعب'));
-  for (let r = 1; r <= ROWS; r++) {
+  for (let r = 1; r <= st.rows; r++) {
     const row = el('div', 'srow');
     row.appendChild(el('span', 'rn', `ص${toAr(r)}`));
-    for (let s = 1; s <= SEATS_PER_ROW; s++) {
+    for (let s = 1; s <= st.spc; s++) {
       const seat = bl.seats.find((x) => x.row === r && x.num === s);
       const b = el('button', 'seat');
       b.type = 'button';
@@ -226,11 +250,11 @@ const SEAT_COLORS = {
 };
 
 function rowRadii(stand, row) {
-  const up = stand.tier === 'upper';
+  const d = (stand && stand.deck) || DECKS.lower;
   return {
-    rx: G.RX0 + (up ? G.UP_RX : 0) + (row - 1) * G.RX_STEP,
-    rz: G.RZ0 + (up ? G.UP_RZ : 0) + (row - 1) * G.RZ_STEP,
-    y: (up ? G.UP_Y : 0.9) + (row - 1) * G.RISE
+    rx: G.RX0 + d.rx + (row - 1) * G.RX_STEP,
+    rz: G.RZ0 + d.rz + (row - 1) * G.RZ_STEP,
+    y: d.y + (row - 1) * G.RISE
   };
 }
 
@@ -319,17 +343,16 @@ function ellipseSurface(profile, a0, a1, segs, mat) {
 }
 
 function standProfile(stand) {
-  const up = stand.tier === 'upper';
+  const d = stand.deck || DECKS.lower;
   const pts = [];
-  if (up) {
-    pts.push([9.2, 7.6, 6.6]);
-    pts.push([G.UP_RX * 0.99, G.UP_RZ * 0.99, 6.6]);
-    pts.push([G.UP_RX * 0.99, G.UP_RZ * 0.99, G.UP_Y - 0.2]);
-  } else {
+  if (stand.tier === 'lower') {
     pts.push([0, 0, 0]);
     pts.push([0, 0, 0.85]);
+  } else {
+    pts.push([d.rx - 1.3, d.rz - 1.1, d.y - 3.6]);
+    pts.push([d.rx - 1.3, d.rz - 1.1, d.y - 0.1]);
   }
-  for (let r = 1; r <= ROWS; r++) {
+  for (let r = 1; r <= stand.rows; r++) {
     const rr = rowRadii(stand, r);
     const drx = rr.rx - G.RX0, drz = rr.rz - G.RZ0;
     const y = rr.y - 0.24;
@@ -337,7 +360,7 @@ function standProfile(stand) {
     pts.push([drx + G.RX_STEP * 0.52, drz + G.RZ_STEP * 0.52, y]);
     pts.push([drx + G.RX_STEP * 0.52, drz + G.RZ_STEP * 0.52, y + G.RISE]);
   }
-  const last = rowRadii(stand, ROWS);
+  const last = rowRadii(stand, stand.rows);
   pts.push([last.rx - G.RX0 + 1.6, last.rz - G.RZ0 + 1.4, last.y + G.RISE + 1.9]);
   return pts;
 }
@@ -368,7 +391,7 @@ function buildStadium() {
   scene.add(ground);
 
   /* مدرج خرساني خارجي */
-  const apron = ellipseRing(G.RX0 - 6, G.RZ0 - 5, G.RX0 + 30, G.RZ0 + 26,
+  const apron = ellipseRing(G.RX0 - 6, G.RZ0 - 5, G.RX0 + 44, G.RZ0 + 38,
     new THREE.MeshStandardMaterial({ color: 0x14141d, roughness: 1 }), 0.02);
   scene.add(apron);
 
@@ -396,7 +419,7 @@ function buildStadium() {
   STANDS.forEach((stand) => {
     const shell = ellipseSurface(standProfile(stand), stand.a0, stand.a1, 26, bowlMat);
     scene.add(shell);
-    const last = rowRadii(stand, ROWS);
+    const last = rowRadii(stand, stand.rows);
     const drx = last.rx - G.RX0 + 1.6, drz = last.rz - G.RZ0 + 1.4;
     const yTop = last.y + G.RISE + 1.9;
     const edge = ellipseSurface([
@@ -407,7 +430,7 @@ function buildStadium() {
   });
 
   /* الكراسي */
-  const total = STANDS.reduce((acc, s) => acc + s.blocks.length * ROWS * SEATS_PER_ROW, 0);
+  const total = STANDS.reduce((acc, s) => acc + s.blocks.length * s.rows * s.spc, 0);
   const seatGeo = new THREE.BoxGeometry(1, 0.32, 0.74);
   const seatMat = new THREE.MeshStandardMaterial({ roughness: .72, metalness: .06 });
   seatMesh = new THREE.InstancedMesh(seatGeo, seatMat, total);
@@ -416,11 +439,11 @@ function buildStadium() {
   let i = 0;
   STANDS.forEach((stand) => {
     stand.blocks.forEach((bl) => {
-      const dA = (bl.a1 - bl.a0) / SEATS_PER_ROW;
-      for (let r = 1; r <= ROWS; r++) {
+      const dA = (bl.a1 - bl.a0) / stand.spc;
+      for (let r = 1; r <= stand.rows; r++) {
         const rr = rowRadii(stand, r);
-        for (let s = 1; s <= SEATS_PER_ROW; s++) {
-          const seat = bl.seats[(r - 1) * SEATS_PER_ROW + (s - 1)];
+        for (let s = 1; s <= stand.spc; s++) {
+          const seat = bl.seats[(r - 1) * stand.spc + (s - 1)];
           const a = bl.a0 + dA * (s - 0.5);
           const cos = Math.cos(a), sin = Math.sin(a);
           const px = rr.rx * cos, pz = rr.rz * sin;
@@ -447,6 +470,50 @@ function buildStadium() {
   if (seatMesh.instanceColor) seatMesh.instanceColor.needsUpdate = true;
   scene.add(seatMesh);
 
+  /* صناديق الضيافة: زجاج + إطار ذهبي + فواصل + إضاءة دافئة */
+  const vipStand = STAND_BY_ID['vip'];
+  if (vipStand) {
+    const dv = DECKS.vip;
+    const glassMat = new THREE.MeshPhysicalMaterial({
+      color: 0xcfe2ff, transparent: true, opacity: .17, roughness: .04, metalness: .1,
+      side: THREE.DoubleSide, depthWrite: false
+    });
+    const front = ellipseSurface([
+      [dv.rx - 1.15, dv.rz - 0.95, dv.y - 0.3],
+      [dv.rx - 1.15, dv.rz - 0.95, dv.y + 3.7]
+    ], vipStand.a0, vipStand.a1, 44, glassMat);
+    scene.add(front);
+    const goldMat = new THREE.MeshStandardMaterial({
+      color: 0x2a2418, emissive: 0xffd88a, emissiveIntensity: .95, roughness: .45, metalness: .7, side: THREE.DoubleSide
+    });
+    const rail = ellipseSurface([
+      [dv.rx - 1.55, dv.rz - 1.3, dv.y + 3.6],
+      [dv.rx - 1.12, dv.rz - 0.92, dv.y + 3.85]
+    ], vipStand.a0, vipStand.a1, 44, goldMat);
+    scene.add(rail);
+    const sill = ellipseSurface([
+      [dv.rx - 1.5, dv.rz - 1.25, dv.y - 0.5],
+      [dv.rx - 1.1, dv.rz - 0.9, dv.y - 0.28]
+    ], vipStand.a0, vipStand.a1, 44, goldMat);
+    scene.add(sill);
+    const mullGeo = new THREE.BoxGeometry(0.34, 4.1, 0.3);
+    const mull = new THREE.InstancedMesh(mullGeo, goldMat, 26);
+    const md = new THREE.Object3D();
+    for (let i = 0; i < 26; i++) {
+      const a = vipStand.a0 + (vipStand.a1 - vipStand.a0) * (i / 25);
+      const rx = G.RX0 + dv.rx - 1.12, rz = G.RZ0 + dv.rz - 0.92;
+      md.position.set(rx * Math.cos(a), dv.y + 1.75, rz * Math.sin(a));
+      md.rotation.set(0, Math.atan2(-rz * Math.sin(a), rx * Math.cos(a)), 0);
+      md.updateMatrix();
+      mull.setMatrixAt(i, md.matrix);
+    }
+    scene.add(mull);
+    const vipLight = new THREE.PointLight(0xffd9a0, 240, 90, 2);
+    const va = (vipStand.a0 + vipStand.a1) / 2;
+    vipLight.position.set((G.RX0 + dv.rx) * Math.cos(va), dv.y + 3.2, (G.RZ0 + dv.rz) * Math.sin(va));
+    scene.add(vipLight);
+  }
+
   /* أبراج الكشافات */
   const mastMat = new THREE.MeshStandardMaterial({ color: 0x2a2a38, roughness: .7, metalness: .5 });
   const lampMat = new THREE.MeshStandardMaterial({ color: 0xfff6dc, emissive: 0xffe9a8, emissiveIntensity: 1.5, roughness: .4 });
@@ -461,21 +528,21 @@ function buildStadium() {
     return new THREE.CanvasTexture(c);
   })();
   [[1, 1], [1, -1], [-1, 1], [-1, -1]].forEach(([sx, sz], k) => {
-    const px = sx * (G.RX0 + 26), pz = sz * (G.RZ0 + 24);
-    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 1.1, 44, 8), mastMat);
-    mast.position.set(px, 22, pz);
+    const px = sx * (G.RX0 + 50), pz = sz * (G.RZ0 + 44);
+    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 1.1, 54, 8), mastMat);
+    mast.position.set(px, 27, pz);
     scene.add(mast);
-    const head = new THREE.Mesh(new THREE.BoxGeometry(11, 4.2, 1.2), lampMat);
-    head.position.set(px, 44, pz);
+    const head = new THREE.Mesh(new THREE.BoxGeometry(13, 4.6, 1.2), lampMat);
+    head.position.set(px, 54, pz);
     head.lookAt(0, 4, 0);
     scene.add(head);
     const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: .85 }));
-    glow.scale.set(34, 34, 1);
-    glow.position.set(px, 44.5, pz);
+    glow.scale.set(38, 38, 1);
+    glow.position.set(px, 54.5, pz);
     scene.add(glow);
     if (k < 2) {
-      const pl = new THREE.PointLight(0xfff0c8, 900, 420, 2);
-      pl.position.set(px * 0.75, 52, pz * 0.75);
+      const pl = new THREE.PointLight(0xfff0c8, 1100, 460, 2);
+      pl.position.set(px * 0.72, 60, pz * 0.72);
       scene.add(pl);
     }
   });
@@ -603,17 +670,7 @@ function enterSeatView(seat) {
 }
 function exitSeatView() {
   if (state.viewMode !== 'seat') return;
-  state.viewMode = 'map';
-  state.focusSeatId = null;
-  state.fovTarget = 42;
-  document.body.classList.remove('seatmode');
-  ui.hint.hidden = false;
-  const stand = getStand(state.standId);
-  const bl = state.blockId ? getBlock(state.standId, state.blockId) : null;
-  if (stand && bl) setView(VIEW.block(stand, bl));
-  else if (stand) setView(VIEW.stand(stand));
-  else setView(VIEW.overview());
-  renderLabels();
+  resetAll();
 }
 function setView(v, instant) {
   cam.wPos.copy(v.pos);
@@ -854,6 +911,9 @@ function resetAll() {
   stopHold();
   closeModal('checkoutModal');
   closeModal('ticketModal');
+  closeModal('seatSheet');
+  state.lookYaw = 0;
+  state.lookPitch = 0;
   setView(VIEW.overview());
   ui.hint.textContent = 'اسحب لتدوير الاستاد · اضغط على المدرج اللي عايزه';
   renderChrome();
@@ -970,6 +1030,18 @@ function handleClick(x, y) {
 
 $('#zoomIn').addEventListener('click', () => zoom(0.85));
 $('#zoomOut').addEventListener('click', () => zoom(1.18));
+/* الشعار = زر الرئيسية في كل الحالات */
+const brandEl = document.querySelector('.brand');
+if (brandEl) {
+  brandEl.setAttribute('role', 'button');
+  brandEl.setAttribute('tabindex', '0');
+  brandEl.setAttribute('aria-label', 'الرئيسية · رجوع لمنظر الاستاد');
+  brandEl.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); resetAll(); });
+  brandEl.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); resetAll(); }
+  });
+}
+
 $('#resetView').addEventListener('click', () => {
   if (state.step === 'seat') setView(VIEW.block(getStand(state.standId), getBlock(state.standId, state.blockId)));
   else if (state.step === 'block') setView(VIEW.stand(getStand(state.standId)));
@@ -977,12 +1049,10 @@ $('#resetView').addEventListener('click', () => {
 });
 $('#resetView').addEventListener('dblclick', () => setView(VIEW.overview()));
 ui.buy.addEventListener('click', () => openCheckout());
-ui.pick.addEventListener('click', () => {
-  if (state.viewMode === 'seat') { exitSeatView(); } else { resetAll(); }
-});
+ui.pick.addEventListener('click', () => { resetAll(); });
 ui.grid.addEventListener('click', () => { renderSeatSheet(); openModal('seatSheet'); });
 window.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && state.viewMode === 'seat') { exitSeatView(); }
+  if (e.key === 'Escape' && state.viewMode === 'seat') { resetAll(); }
 });
 
 /* ============================================================
@@ -1323,38 +1393,38 @@ function buildSurroundings() {
 
   /* واجهة الاستاد الخارجية + أضلاع مضيئة */
   const facadeMat = new THREE.MeshStandardMaterial({ color: 0x2b2d3d, roughness: .85, metalness: .15, side: THREE.DoubleSide });
-  const facade = ellipseSurface([[30, 26, 0], [30, 26, 27]], 0, Math.PI * 2, 96, facadeMat);
+  const facade = ellipseSurface([[37, 31, 0], [37, 31, 31.5]], 0, Math.PI * 2, 96, facadeMat);
   scene.add(facade);
   const ringMat = new THREE.MeshStandardMaterial({ color: 0x1d1f2b, emissive: 0xf7d060, emissiveIntensity: .35, roughness: .6, side: THREE.DoubleSide });
-  const ring = ellipseSurface([[27.5, 24, 27.4], [33, 28.5, 27.4]], 0, Math.PI * 2, 96, ringMat);
+  const ring = ellipseSurface([[34, 28.6, 31.9], [40.5, 33.6, 31.9]], 0, Math.PI * 2, 96, ringMat);
   scene.add(ring);
 
   /* سقف حول الحافة */
   const roofMat = new THREE.MeshStandardMaterial({ color: 0x23252f, roughness: .5, metalness: .45, side: THREE.DoubleSide });
-  const roof = ellipseSurface([[20, 17, 23.5], [31, 27, 26.5]], 0, Math.PI * 2, 96, roofMat);
+  const roof = ellipseSurface([[23, 19.4, 27.2], [38, 31.8, 31.6]], 0, Math.PI * 2, 96, roofMat);
   scene.add(roof);
 
   /* أضلاع الواجهة */
-  const ribGeo = new THREE.BoxGeometry(1.1, 27, 1.6);
+  const ribGeo = new THREE.BoxGeometry(1.2, 31.5, 1.7);
   const ribMat = new THREE.MeshStandardMaterial({ color: 0x343748, roughness: .7, metalness: .3 });
   const ribs = new THREE.InstancedMesh(ribGeo, ribMat, 72);
-  const glowGeo = new THREE.BoxGeometry(0.35, 22, 0.35);
+  const glowGeo = new THREE.BoxGeometry(0.4, 25, 0.4);
   const glowMat = new THREE.MeshStandardMaterial({ color: 0x2a2c38, emissive: 0xffe6a8, emissiveIntensity: 1.2 });
   const glowRibs = new THREE.InstancedMesh(glowGeo, glowMat, 24);
   const dummy = new THREE.Object3D();
   let gi = 0;
   for (let i = 0; i < 72; i++) {
     const a = (i / 72) * Math.PI * 2;
-    const rx = G.RX0 + 30.4, rz = G.RZ0 + 26.4;
+    const rx = G.RX0 + 37.6, rz = G.RZ0 + 31.5;
     const x = Math.cos(a) * rx, z = Math.sin(a) * rz;
     const tangent = Math.atan2(-Math.sin(a) * rx, Math.cos(a) * rz);
-    dummy.position.set(x, 13.5, z);
+    dummy.position.set(x, 15.7, z);
     dummy.rotation.set(0, -tangent, 0);
     dummy.scale.set(1, 1, 1);
     dummy.updateMatrix();
     ribs.setMatrixAt(i, dummy.matrix);
     if (i % 3 === 0 && gi < 24) {
-      dummy.position.set(Math.cos(a) * (rx + 0.9), 12, Math.sin(a) * (rz + 0.9));
+      dummy.position.set(Math.cos(a) * (rx + 1.0), 14.2, Math.sin(a) * (rz + 1.0));
       dummy.updateMatrix();
       glowRibs.setMatrixAt(gi++, dummy.matrix);
     }
@@ -1579,7 +1649,7 @@ function buildFlashes() {
   for (let i = 0; i < N; i++) {
     const st = STANDS[Math.floor(Math.random() * STANDS.length)];
     const a = st.a0 + Math.random() * (st.a1 - st.a0);
-    const row = 1 + Math.floor(Math.random() * ROWS);
+    const row = 1 + Math.floor(Math.random() * ((st && st.rows) || ROWS));
     const rr = rowRadii(st, row);
     pos[i * 3] = Math.cos(a) * rr.rx;
     pos[i * 3 + 1] = rr.y + 1.4;
