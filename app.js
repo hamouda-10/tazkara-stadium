@@ -1303,40 +1303,43 @@ function skyTexture() {
   c.width = W; c.height = H;
   const g = c.getContext('2d');
   const grad = g.createLinearGradient(0, 0, 0, H);
-  grad.addColorStop(0.00, '#050a1c');
-  grad.addColorStop(0.18, '#0b1734');
-  grad.addColorStop(0.30, '#1b2b52');
-  grad.addColorStop(0.38, '#3b4468');
-  grad.addColorStop(0.42, '#6b5470');
-  grad.addColorStop(0.455, '#a8606a');
-  grad.addColorStop(0.485, '#dd7f5c');
-  grad.addColorStop(0.505, '#ffab77');
-  grad.addColorStop(0.52, '#e88a63');
-  grad.addColorStop(0.56, '#7a4a48');
-  grad.addColorStop(0.62, '#2a1f26');
+  grad.addColorStop(0.00, '#040a1e');
+  grad.addColorStop(0.14, '#071129');
+  grad.addColorStop(0.30, '#16264c');
+  grad.addColorStop(0.38, '#3a4468');
+  grad.addColorStop(0.44, '#7c5a6e');
+  grad.addColorStop(0.475, '#c96f5c');
+  grad.addColorStop(0.50, '#f28a53');
+  grad.addColorStop(0.515, '#ffbe8a');
+  grad.addColorStop(0.55, '#c9705c');
+  grad.addColorStop(0.60, '#3a2630');
   grad.addColorStop(1.00, '#140f16');
   g.fillStyle = grad; g.fillRect(0, 0, W, H);
-  /* سُحب برتقالية ووردية قرب الأفق */
-  const cloud = (y, h, col, alpha) => {
+  /* طبقات سُحب: عالية باردة، ثم وردية، ثم برتقالية قرب الأفق */
+  const layer = (yTop, yBot, col, alpha, n, wMin, wMax, hMax) => {
     g.globalAlpha = alpha;
     g.fillStyle = col;
-    for (let i = 0; i < 26; i++) {
+    for (let i = 0; i < n; i++) {
       const x = Math.random() * W;
-      const w = 60 + Math.random() * 220;
+      const y = yTop + Math.random() * (yBot - yTop);
+      const w = wMin + Math.random() * (wMax - wMin);
+      const h = 3 + Math.random() * hMax;
       g.beginPath();
-      g.ellipse(x, y + Math.random() * h, w, 5 + Math.random() * 9, 0, 0, Math.PI * 2);
+      g.ellipse(x, y, w, h, 0, 0, Math.PI * 2);
       g.fill();
     }
     g.globalAlpha = 1;
   };
-  cloud(H * 0.34, 14, '#f0a07a', .26);
-  cloud(H * 0.40, 14, '#ffb488', .34);
-  cloud(H * 0.45, 10, '#ffd2a4', .40);
-  cloud(H * 0.27, 16, '#6b6f96', .20);
+  layer(H * 0.20, H * 0.34, '#2a3358', .30, 22, 80, 260, 10);
+  layer(H * 0.33, H * 0.42, '#6a5570', .34, 26, 70, 240, 9);
+  layer(H * 0.40, H * 0.46, '#b06a72', .40, 28, 60, 220, 8);
+  layer(H * 0.435, H * 0.48, '#ff9a6e', .44, 30, 50, 200, 7);
+  layer(H * 0.455, H * 0.49, '#ffd0a0', .40, 26, 40, 160, 5);
+  layer(H * 0.47, H * 0.50, '#fff0d0', .30, 18, 30, 120, 3);
   /* وهج الشمس */
-  const sun = g.createRadialGradient(W * 0.32, H * 0.49, 4, W * 0.32, H * 0.49, H * 0.30);
-  sun.addColorStop(0, 'rgba(255,196,120,.75)');
-  sun.addColorStop(.35, 'rgba(255,140,90,.28)');
+  const sun = g.createRadialGradient(W * 0.34, H * 0.495, 4, W * 0.34, H * 0.495, H * 0.26);
+  sun.addColorStop(0, 'rgba(255,214,150,.85)');
+  sun.addColorStop(.4, 'rgba(255,150,90,.30)');
   sun.addColorStop(1, 'rgba(255,120,80,0)');
   g.fillStyle = sun; g.fillRect(0, 0, W, H);
   const t = new THREE.CanvasTexture(c);
@@ -1488,71 +1491,97 @@ function buildSurroundings() {
   const roof = ellipseSurface([[23, 19.4, 27.2], [38, 31.8, 31.6]], 0, Math.PI * 2, 96, roofMat);
   scene.add(roof);
 
-  /* أضلاع الواجهة: معدن مضاء أحمر، الأقوى على الجنب القريب */
-  const RIB_N = 96;
-  const ribGeo = new THREE.BoxGeometry(1.5, 31.5, 2.2);
-  const ribMat = new THREE.MeshBasicMaterial({ toneMapped: false });
-  const ribs = new THREE.InstancedMesh(ribGeo, ribMat, RIB_N);
-  const dummy = new THREE.Object3D();
+  /* أضلاع الواجهة: معدن لامع، حافة بيضاء تلمع حسب الزاوية، وشريط أحمر */
+  const RIB_N = 120;
   const nearA = Math.atan2(300, 240);
-  const ribCol = new THREE.Color();
+  const ribGeo = new THREE.BoxGeometry(1.25, 31.5, 2.6);
+  const ribMat = new THREE.MeshStandardMaterial({ color: 0x14161d, metalness: .95, roughness: .2 });
+  const ribs = new THREE.InstancedMesh(ribGeo, ribMat, RIB_N);
+  const edgeGeo = new THREE.BoxGeometry(0.26, 31.5, 0.34);
+  const edgeMat = new THREE.MeshBasicMaterial({ toneMapped: false });
+  const edges = new THREE.InstancedMesh(edgeGeo, edgeMat, RIB_N);
+  const dummy = new THREE.Object3D();
+  const eCol = new THREE.Color();
   for (let i = 0; i < RIB_N; i++) {
     const a = (i / RIB_N) * Math.PI * 2;
     const rx = G.RX0 + 38.2, rz = G.RZ0 + 32.0;
+    const rotY = Math.atan2(-Math.sin(a) * rx, Math.cos(a) * rz);
     dummy.position.set(Math.cos(a) * rx, 15.7, Math.sin(a) * rz);
-    dummy.rotation.set(0, Math.atan2(-Math.sin(a) * rx, Math.cos(a) * rz), 0);
+    dummy.rotation.set(0, rotY, 0);
     dummy.scale.set(1, 1, 1);
     dummy.updateMatrix();
     ribs.setMatrixAt(i, dummy.matrix);
-    let d = Math.cos(a - nearA);
-    d = Math.pow(Math.max(0, d), 1.2);
-    const k = 0.18 + d * 1.0;
-    ribCol.setRGB(Math.min(1, 1.0 * k), 0.10 * k, 0.16 * k);
-    ribs.setColorAt(i, ribCol);
-  }
-  if (ribs.instanceColor) ribs.instanceColor.needsUpdate = true;
-  scene.add(ribs);
-
-  /* غسيل أحمر على كسوة الواجهة كلها، وأقوى على الجنب المواجه للكاميرا */
-  const washAll = ellipseSurface([[37.5, 31.5, 0.4], [37.5, 31.5, 31.0]], 0, Math.PI * 2, 128,
-    new THREE.MeshBasicMaterial({
-      color: 0xff2a33, transparent: true, opacity: .34, side: THREE.DoubleSide,
-      depthWrite: false, blending: THREE.AdditiveBlending
-    }));
-  scene.add(washAll);
-  const washNear = ellipseSurface([[37.9, 31.9, 1.0], [37.9, 31.9, 30.4]],
-    nearA - 1.15, nearA + 1.15, 64,
-    new THREE.MeshBasicMaterial({
-      color: 0xff3b3f, transparent: true, opacity: .5, side: THREE.DoubleSide,
-      depthWrite: false, blending: THREE.AdditiveBlending
-    }));
-  scene.add(washNear);
-
-  /* شريط LED أبيض أعلى الحافة + شرائح حمراء + شريط ثانٍ أسفل */
-  const bandTop = ellipseSurface([[36.2, 30.4, 32.3], [40.4, 33.4, 32.3]], 0, Math.PI * 2, 128,
-    new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }));
-  scene.add(bandTop);
-  const redN = 64;
-  const redGeo = new THREE.BoxGeometry(2.6, 1.5, 1.2);
-  const redMesh = new THREE.InstancedMesh(redGeo, new THREE.MeshBasicMaterial({ color: 0xff2b3a, toneMapped: false }), redN);
-  for (let i = 0; i < redN; i++) {
-    const a = (i / redN) * Math.PI * 2;
-    dummy.position.set(Math.cos(a) * (G.RX0 + 38.0), 32.6, Math.sin(a) * (G.RZ0 + 31.8));
-    dummy.rotation.set(0, Math.atan2(-Math.sin(a) * (G.RX0 + 38), Math.cos(a) * (G.RZ0 + 31.8)), 0);
-    dummy.scale.set(1, 1, 1);
+    /* الحافة: لمعان حاد على الأضلاع المواجهة للضوء */
+    const c = Math.max(0, Math.cos(a - nearA));
+    const spec = Math.pow(c, 3.2);
+    dummy.position.set(Math.cos(a) * (rx + 1.05), 15.7, Math.sin(a) * (rz + 1.05));
     dummy.updateMatrix();
-    redMesh.setMatrixAt(i, dummy.matrix);
+    edges.setMatrixAt(i, dummy.matrix);
+    eCol.setRGB(0.16 + spec * 0.95, 0.14 + spec * 0.9, 0.16 + spec * 0.88);
+    edges.setColorAt(i, eCol);
   }
-  scene.add(redMesh);
-  const bandLow = ellipseSurface([[36.6, 30.8, 15.4], [38.6, 32.4, 15.4]], 0, Math.PI * 2, 128,
-    new THREE.MeshBasicMaterial({ color: 0xffd9a0, toneMapped: false }));
-  scene.add(bandLow);
+  if (edges.instanceColor) edges.instanceColor.needsUpdate = true;
+  scene.add(ribs, edges);
+
+  /* الشريط الأحمر: بين منسوب الأرضي والثاني، أقوى على الجنب المواجه */
+  const redBand = ellipseSurface([[37.4, 31.4, 2.6], [37.4, 31.4, 20.5]], 0, Math.PI * 2, 128,
+    new THREE.MeshBasicMaterial({
+      color: 0xff2233, transparent: true, opacity: .30, side: THREE.DoubleSide,
+      depthWrite: false, blending: THREE.AdditiveBlending
+    }));
+  scene.add(redBand);
+  const redBandNear = ellipseSurface([[37.8, 31.8, 3.0], [37.8, 31.8, 20.0]],
+    nearA - 1.0, nearA + 1.0, 64,
+    new THREE.MeshBasicMaterial({
+      color: 0xff3a3f, transparent: true, opacity: .55, side: THREE.DoubleSide,
+      depthWrite: false, blending: THREE.AdditiveBlending
+    }));
+  scene.add(redBandNear);
+
+  /* حلقة LED مستمرة: أبيض وأحمر متبادل، سميكة تنشاف من الجو */
+  const segN = 168;
+  const segGeo = new THREE.BoxGeometry(1, 1.9, 1.15);
+  const segMat = new THREE.MeshBasicMaterial({ toneMapped: false });
+  const band = new THREE.InstancedMesh(segGeo, segMat, segN);
+  const bCol = new THREE.Color();
+  for (let i = 0; i < segN; i++) {
+    const a = (i / segN) * Math.PI * 2;
+    const rx = G.RX0 + 37.6, rz = G.RZ0 + 31.4;
+    const arc = (Math.PI * 2 * (rx + rz) / 2) / segN;
+    dummy.position.set(Math.cos(a) * rx, 32.6, Math.sin(a) * rz);
+    dummy.rotation.set(0, Math.atan2(-Math.sin(a) * rx, Math.cos(a) * rz), 0);
+    dummy.scale.set(arc * 1.06, 1, 1);
+    dummy.updateMatrix();
+    band.setMatrixAt(i, dummy.matrix);
+    const red = i % 4 === 1;
+    if (red) bCol.setRGB(1, 0.16, 0.2);
+    else bCol.setRGB(1, 0.97, 0.93);
+    band.setColorAt(i, bCol);
+  }
+  if (band.instanceColor) band.instanceColor.needsUpdate = true;
+  scene.add(band);
+
+  /* الحلقة الدافئة الثانية أسفل الواجهة */
+  const segN2 = 132;
+  const band2 = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1.25, 0.9),
+    new THREE.MeshBasicMaterial({ color: 0xffc27a, toneMapped: false }), segN2);
+  for (let i = 0; i < segN2; i++) {
+    const a = (i / segN2) * Math.PI * 2;
+    const rx = G.RX0 + 38.0, rz = G.RZ0 + 31.8;
+    const arc = (Math.PI * 2 * (rx + rz) / 2) / segN2;
+    dummy.position.set(Math.cos(a) * rx, 15.2, Math.sin(a) * rz);
+    dummy.rotation.set(0, Math.atan2(-Math.sin(a) * rx, Math.cos(a) * rz), 0);
+    dummy.scale.set(arc * 1.05, 1, 1);
+    dummy.updateMatrix();
+    band2.setMatrixAt(i, dummy.matrix);
+  }
+  scene.add(band2);
   /* إضاءة حمراء تغسل الواجهة */
-  const redWash = new THREE.PointLight(0xff2a33, 2200, 420, 2);
-  redWash.position.set(150, 40, 190);
+  const redWash = new THREE.PointLight(0xff2a33, 2400, 430, 2);
+  redWash.position.set(150, 34, 190);
   scene.add(redWash);
-  const redWash2 = new THREE.PointLight(0xff3b45, 900, 300, 2);
-  redWash2.position.set(-120, 34, 200);
+  const redWash2 = new THREE.PointLight(0xff3b45, 1000, 300, 2);
+  redWash2.position.set(-120, 30, 200);
   scene.add(redWash2);
 
   /* مباني المدينة */
@@ -2105,4 +2134,4 @@ function updateTraffic(dt) {
     arr[i * 3 + 2] = Math.sin(d.a) * d.rz;
   }
   sim.traffic.geometry.attributes.position.needsUpdate = true;
-                                                                 }
+                    }
