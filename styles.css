@@ -683,9 +683,26 @@ body{overflow:hidden}
 .modebtn:active{transform:scale(.96)}
 .modebtn span{font-size:13px;color:var(--gold)}
 .modebtn b{font-weight:700;letter-spacing:.2px}
+.soundbtn{
+  display:inline-flex;align-items:center;gap:6px;margin-inline-start:6px;padding:7px 12px;
+  border-radius:999px;border:1px solid rgba(255,255,255,.14);background:rgba(18,18,26,.72);
+  color:#eceef4;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer;
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);transition:background .18s,border-color .18s,transform .12s
+}
+.soundbtn:hover{background:rgba(26,26,34,.8);border-color:rgba(247,208,96,.45)}
+.soundbtn:active{transform:scale(.96)}
+.soundbtn span{font-size:14px;color:var(--gold);line-height:1}
+.soundbtn b{font-weight:700;letter-spacing:.2px}
+.soundbtn.off span{color:#8a8f9c}
+.soundbtn.off{opacity:.72}
+body.mode-day .soundbtn{background:rgba(255,255,255,.72);border-color:rgba(20,26,38,.16);color:#161a22}
+body.mode-day .soundbtn span{color:#c8892a}
+body.mode-day .soundbtn.off span{color:#7b8189}
 body.mode-day .modebtn{background:rgba(255,255,255,.72);border-color:rgba(20,26,38,.16);color:#161a22}
 body.mode-day .modebtn span{color:#c8892a}
 @media (max-width:560px){
+  .soundbtn{padding:6px 10px;font-size:11px}
+  .soundbtn b{display:none}
   .modebtn{padding:6px 10px;font-size:11px}
   .modebtn b{display:none}
 }
