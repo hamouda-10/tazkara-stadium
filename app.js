@@ -2119,16 +2119,96 @@ const sim = {
   t: 0, minute: 0, acc: 0, score: [0, 0], owner: -1, passTimer: 1.4,
   players: [], bodyMesh: null, headMesh: null, ball: null, vel: new THREE.Vector3(),
   crowd: null, crowdBody: null, crowdHead: null, crowdBase: [], crowdPhase: [], crowdSc: [], crowdRot: [], crowdCursor: 0,
-  flashes: null, flashVel: [], flags: [], lastMinute: -1,
+  flashes: null, flashVel: [], flags: [], lastMinute: -1, parts: null,
   traffic: null, trafficData: []
 };
 
+/* فخذ اللاعب (لون الجلد) */
+function playerSockGeo() {
+  const sock = new THREE.CylinderGeometry(0.070, 0.056, 0.50, 8).translate(0, -0.49, 0);
+  const boot = new THREE.BoxGeometry(0.112, 0.082, 0.245).translate(0, -0.78, 0.062);
+  const geos = [sock, boot];
+  const cols = [[1, 1, 1], [0.07, 0.07, 0.08]];
+  const pos = [], nor = [], col = [], idx = [];
+  let off = 0;
+  geos.forEach((g, gi) => {
+    const pa = g.attributes.position.array, na = g.attributes.normal.array, ia = g.index.array;
+    for (let k = 0; k < pa.length; k += 3) {
+      pos.push(pa[k], pa[k + 1], pa[k + 2]);
+      nor.push(na[k], na[k + 1], na[k + 2]);
+      col.push(cols[gi][0], cols[gi][1], cols[gi][2]);
+    }
+    for (let k = 0; k < ia.length; k++) idx.push(ia[k] + off);
+    off += pa.length / 3;
+  });
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  geo.setIndex(idx);
+  return geo;
+}
+
+function playerThighGeo() {
+  const thigh = new THREE.CylinderGeometry(0.086, 0.072, 0.26, 8).translate(0, -0.13, 0);
+  const geos = [thigh];
+  const cols = [[0.91, 0.71, 0.56]];
+  const pos = [], nor = [], col = [], idx = [];
+  let off = 0;
+  geos.forEach((g, gi) => {
+    const pa = g.attributes.position.array, na = g.attributes.normal.array, ia = g.index.array;
+    for (let k = 0; k < pa.length; k += 3) {
+      pos.push(pa[k], pa[k + 1], pa[k + 2]);
+      nor.push(na[k], na[k + 1], na[k + 2]);
+      col.push(cols[gi][0], cols[gi][1], cols[gi][2]);
+    }
+    for (let k = 0; k < ia.length; k++) idx.push(ia[k] + off);
+    off += pa.length / 3;
+  });
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  geo.setIndex(idx);
+  return geo;
+}
+
 function buildMatch() {
-  const bodyGeo = new THREE.CylinderGeometry(0.24, 0.30, 1.05, 6);
-  const headGeo = new THREE.SphereGeometry(0.16, 8, 6);
   const n = 23;
-  sim.bodyMesh = new THREE.InstancedMesh(bodyGeo, new THREE.MeshStandardMaterial({ roughness: .82 }), n);
-  sim.headMesh = new THREE.InstancedMesh(headGeo, new THREE.MeshStandardMaterial({ roughness: .8 }), n);
+  const partMat = () => new THREE.MeshStandardMaterial({ roughness: .78, metalness: .02 });
+  const P = {
+    torso: new THREE.InstancedMesh(
+      new THREE.CylinderGeometry(0.175, 0.205, 0.56, 10).translate(0, 0.28, 0), partMat(), n),
+    shorts: new THREE.InstancedMesh(
+      new THREE.CylinderGeometry(0.20, 0.165, 0.24, 10).translate(0, -0.02, 0), partMat(), n),
+    head: new THREE.InstancedMesh(new THREE.SphereGeometry(0.112, 10, 8).translate(0, 0.06, 0), partMat(), n),
+    hair: new THREE.InstancedMesh(
+      new THREE.SphereGeometry(0.118, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.5)
+        .translate(0, 0.085, -0.012), partMat(), n),
+    sleeveL: new THREE.InstancedMesh(
+      new THREE.CylinderGeometry(0.075, 0.062, 0.19, 8).translate(0, -0.095, 0), partMat(), n),
+    sleeveR: new THREE.InstancedMesh(
+      new THREE.CylinderGeometry(0.075, 0.062, 0.19, 8).translate(0, -0.095, 0), partMat(), n),
+    armL: new THREE.InstancedMesh(
+      new THREE.CylinderGeometry(0.045, 0.038, 0.44, 7).translate(0, -0.32, 0), partMat(), n),
+    armR: new THREE.InstancedMesh(
+      new THREE.CylinderGeometry(0.045, 0.038, 0.44, 7).translate(0, -0.32, 0), partMat(), n),
+    legL: new THREE.InstancedMesh(playerThighGeo(), partMat(), n),
+    legR: new THREE.InstancedMesh(playerThighGeo(), partMat(), n),
+    sockL: new THREE.InstancedMesh(playerSockGeo(), partMat(), n),
+    sockR: new THREE.InstancedMesh(playerSockGeo(), partMat(), n),
+    shadow: new THREE.InstancedMesh(
+      new THREE.CircleGeometry(0.42, 12).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: .34, depthWrite: false }), n)
+  };
+  Object.keys(P).forEach((k) => { P[k].frustumCulled = false; });
+  P.legL.material.vertexColors = true;
+  P.legR.material.vertexColors = true;
+  P.sockL.material.vertexColors = true;
+  P.sockR.material.vertexColors = true;
+  sim.parts = P;
+  sim.bodyMesh = P.torso;
+  sim.headMesh = P.head;
 
   const mk = (team, slot, idx) => {
     const side = team === 0 ? 1 : -1;
@@ -2145,14 +2225,26 @@ function buildMatch() {
   for (let t = 0; t < 2; t++) FORMATION.forEach((slot, i) => sim.players.push(mk(t, slot, t * 11 + i)));
   sim.players.push({ team: 2, idx: 22, base: new THREE.Vector3(0, 0, 10), pos: new THREE.Vector3(0, 0, 10), facing: new THREE.Vector2(1, 0), bob: 0 });
 
+  const SKIN = ['#e8b58f', '#d9a887', '#c08b60', '#8a5c3c', '#6d4426', '#f0c6a2'];
   sim.players.forEach((p, i) => {
-    const kit = p.team === 2 ? { body: '#15161c', head: '#e8b58f' } : KITS[p.team];
-    sim.bodyMesh.setColorAt(i, new THREE.Color(kit.body));
-    sim.headMesh.setColorAt(i, new THREE.Color(kit.head));
+    const kit = p.team === 2 ? { body: '#15161c', shorts: '#15161c', head: '#e8b58f' } : KITS[p.team];
+    const skin = new THREE.Color(SKIN[Math.floor(hash('sk' + i) * SKIN.length) % SKIN.length]);
+    p.skin = skin;
+    P.torso.setColorAt(i, new THREE.Color(kit.body));
+    P.shorts.setColorAt(i, new THREE.Color(kit.shorts || '#ffffff'));
+    P.head.setColorAt(i, skin);
+    P.sleeveL.setColorAt(i, new THREE.Color(kit.body));
+    P.sleeveR.setColorAt(i, new THREE.Color(kit.body));
+    P.armL.setColorAt(i, skin);
+    P.armR.setColorAt(i, skin);
+    P.hair.setColorAt(i, new THREE.Color().setRGB(.07, .055, .045));
+    const sockCol = p.team === 0 ? new THREE.Color('#c31f2b') : (p.team === 1 ? new THREE.Color('#e9e9ee') : new THREE.Color('#15161c'));
+    P.sockL.setColorAt(i, sockCol);
+    P.sockR.setColorAt(i, sockCol);
+    P.shadow.setColorAt(i, new THREE.Color(0x000000));
   });
-  if (sim.bodyMesh.instanceColor) sim.bodyMesh.instanceColor.needsUpdate = true;
-  if (sim.headMesh.instanceColor) sim.headMesh.instanceColor.needsUpdate = true;
-  scene.add(sim.bodyMesh, sim.headMesh);
+  Object.keys(P).forEach((k) => { if (P[k].instanceColor) P[k].instanceColor.needsUpdate = true; });
+  scene.add(P.torso, P.shorts, P.head, P.hair, P.sleeveL, P.sleeveR, P.armL, P.armR, P.legL, P.legR, P.sockL, P.sockR, P.shadow);
 
   sim.ball = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8),
     new THREE.MeshStandardMaterial({ color: 0xf7f7fa, roughness: .45, emissive: 0x333333, emissiveIntensity: .2 }));
@@ -2337,6 +2429,7 @@ function updateMatch(dt) {
   ball.rotation.z -= sim.vel.x * dt * 0.6;
 
   const dummy = new THREE.Object3D();
+  const P = sim.parts;
   sim.players.forEach((p, i) => {
     let tx, tz;
     if (p.team === 2) {
@@ -2355,19 +2448,66 @@ function updateMatch(dt) {
       p.pos.z += dz / dist * step;
       p.facing.set(dx / dist, dz / dist);
     }
-    p.bob += dt * 9;
-    const bobY = Math.sin(p.bob) * 0.05;
-    dummy.position.set(p.pos.x, 0.62 + bobY, p.pos.z);
-    dummy.rotation.set(0, Math.atan2(p.facing.x, p.facing.y), 0);
+    const moving = dist > 0.4;
+    p.bob += dt * (moving ? 13.5 : 3.2);
+    const yaw = Math.atan2(p.facing.x, p.facing.y);
+    const cy = Math.cos(yaw), sy = Math.sin(yaw);
+    const amp = moving ? 0.62 : 0.09;
+    const sw = Math.sin(p.bob) * amp;
+    const bobY = Math.abs(Math.sin(p.bob)) * (moving ? 0.035 : 0.008);
+    const hip = 0.86 + bobY;
+    const rot = (lx, lz) => [p.pos.x + lx * cy + lz * sy, p.pos.z - lx * sy + lz * cy];
+    const lean = moving ? 0.13 : 0.02;
+    /* الجسم */
+    dummy.position.set(p.pos.x, hip, p.pos.z);
+    dummy.rotation.set(lean, yaw, 0);
     dummy.scale.set(1, 1, 1);
     dummy.updateMatrix();
-    sim.bodyMesh.setMatrixAt(i, dummy.matrix);
-    dummy.position.set(p.pos.x, 1.30 + bobY, p.pos.z);
+    P.torso.setMatrixAt(i, dummy.matrix);
+    P.shorts.setMatrixAt(i, dummy.matrix);
+    /* الرأس والشعر */
+    const hy = hip + 0.60;
+    const hf = rot(0, Math.sin(lean) * 0.16);
+    dummy.position.set(hf[0], hy, hf[1]);
+    dummy.rotation.set(lean * .6, yaw, 0);
     dummy.updateMatrix();
-    sim.headMesh.setMatrixAt(i, dummy.matrix);
+    P.head.setMatrixAt(i, dummy.matrix);
+    dummy.position.set(hf[0], hy + 0.005, hf[1]);
+    dummy.updateMatrix();
+    P.hair.setMatrixAt(i, dummy.matrix);
+    /* الأذرع */
+    const shY = hip + 0.50;
+    const aL = rot(0.215, 0), aR = rot(-0.215, 0);
+    dummy.position.set(aL[0], shY, aL[1]);
+    dummy.rotation.set(sw * 1.15, yaw, 0.10);
+    dummy.updateMatrix();
+    P.armL.setMatrixAt(i, dummy.matrix);
+    P.sleeveL.setMatrixAt(i, dummy.matrix);
+    dummy.position.set(aR[0], shY, aR[1]);
+    dummy.rotation.set(-sw * 1.15, yaw, -0.10);
+    dummy.updateMatrix();
+    P.armR.setMatrixAt(i, dummy.matrix);
+    P.sleeveR.setMatrixAt(i, dummy.matrix);
+    /* الأرجل */
+    const lL = rot(0.105, 0), lR = rot(-0.105, 0);
+    dummy.position.set(lL[0], hip - 0.02, lL[1]);
+    dummy.rotation.set(-sw, yaw, 0);
+    dummy.updateMatrix();
+    P.legL.setMatrixAt(i, dummy.matrix);
+    P.sockL.setMatrixAt(i, dummy.matrix);
+    dummy.position.set(lR[0], hip - 0.02, lR[1]);
+    dummy.rotation.set(sw, yaw, 0);
+    dummy.updateMatrix();
+    P.legR.setMatrixAt(i, dummy.matrix);
+    P.sockR.setMatrixAt(i, dummy.matrix);
+    /* الظل */
+    dummy.position.set(p.pos.x, 0.08, p.pos.z);
+    dummy.rotation.set(0, yaw, 0);
+    dummy.scale.set(1, 1, 1);
+    dummy.updateMatrix();
+    P.shadow.setMatrixAt(i, dummy.matrix);
   });
-  sim.bodyMesh.instanceMatrix.needsUpdate = true;
-  sim.headMesh.instanceMatrix.needsUpdate = true;
+  Object.keys(P).forEach((k) => { P[k].instanceMatrix.needsUpdate = true; });
 
   const cb = sim.crowdBody, ch = sim.crowdHead;
   if (cb && ch) {
@@ -2799,4 +2939,4 @@ function buildGoals() {
     if (sx < 0) goal.rotation.y = Math.PI;
     scene.add(goal);
   });
-}
+      }
